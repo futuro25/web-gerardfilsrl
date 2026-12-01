@@ -32,6 +32,7 @@ const PaymentOrderController = require("../controllers/PaymentOrderController.js
 const UploadController = require("../controllers/UploadController.js");
 const PresenceController = require("../controllers/PresenceController.js");
 const AuditLogController = require("../controllers/AuditLogController.js");
+const EmployeeController = require("../controllers/EmployeeController.js");
 
 // USERS
 router.get("/users", (req, res, next) =>
@@ -627,6 +628,28 @@ router.patch("/credit-card-expenses/:id", (req, res, next) =>
 router.delete("/credit-card-expenses/:id", (req, res, next) =>
   CreditCardExpenseController.deleteCreditCardExpense(req, res, next)
 );
+
+// EMPLEADOS (legajos, solo ADMIN)
+const employeesRouter = express.Router();
+employeesRouter.use(EmployeeController.requireAdmin);
+employeesRouter.post("/upload", upload.single("file"), EmployeeController.uploadEmployeeFile);
+employeesRouter.get("/file-url", EmployeeController.getEmployeeFileUrl);
+employeesRouter.post("/upload/discard", EmployeeController.discardEmployeeUpload);
+employeesRouter.get("/", EmployeeController.getEmployees);
+employeesRouter.post("/", EmployeeController.createEmployee);
+employeesRouter.get("/:id", EmployeeController.getEmployee);
+employeesRouter.patch("/:id", EmployeeController.updateEmployee);
+employeesRouter.delete("/:id", EmployeeController.deleteEmployee);
+employeesRouter.get("/:id/files", EmployeeController.getEmployeeFiles);
+employeesRouter.post("/:id/files", EmployeeController.createEmployeeFile);
+employeesRouter.delete("/:id/files/:fileId", EmployeeController.deleteEmployeeFile);
+employeesRouter.get("/:id/notes", EmployeeController.getEmployeeNotes);
+employeesRouter.post("/:id/notes", EmployeeController.createEmployeeNote);
+employeesRouter.delete("/:id/notes/:noteId", EmployeeController.deleteEmployeeNote);
+employeesRouter.get("/:id/leaves", EmployeeController.getEmployeeLeaves);
+employeesRouter.post("/:id/leaves", EmployeeController.createEmployeeLeave);
+employeesRouter.delete("/:id/leaves/:leaveId", EmployeeController.deleteEmployeeLeave);
+router.use("/employees", employeesRouter);
 
 // CRON (Heroku Scheduler o llamada manual con CRON_SECRET)
 router.post("/cron/pending-movements-report", (req, res, next) =>

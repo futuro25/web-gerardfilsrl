@@ -36,6 +36,7 @@ const PATH_LABELS = {
   "/": "Inicio",
   "/home": "Inicio",
   "/usuarios": "Usuarios",
+  "/empleados": "Empleados",
   "/en-linea": "Usuarios en línea",
   "/pagos": "Pagos",
   "/facturas": "Facturas",

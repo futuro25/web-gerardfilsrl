@@ -19,6 +19,7 @@ import {
   Receipt,
   Activity,
   History,
+  IdCard,
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { MoonLoader } from "react-spinners";
@@ -66,6 +67,7 @@ export default function Home() {
 
   if (sessionStorage.type === "ADMIN") {
     navItems.push({ label: "Usuarios", icon: UserPlus, path: "/usuarios", order: 12 });
+    navItems.push({ label: "Empleados", icon: IdCard, path: "/empleados", order: 11.5 });
     navItems.push({ label: "En Linea", icon: Activity, path: "/en-linea", order: 13 });
     navItems.push({ label: "Auditoria", icon: History, path: "/auditoria", order: 14 });
   }

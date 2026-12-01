@@ -76,3 +76,8 @@ export const queryPaymentOrdersByInvoiceKey = (supplierInvoiceId) => [
   supplierInvoiceId,
 ];
 export const queryCreditCardExpensesKey = (filters = {}) => ["credit-card-expenses", filters];
+export const queryEmployeesKey = () => ["employees"];
+export const queryEmployeeKey = (id) => ["employee", id];
+export const queryEmployeeFilesKey = (id, kind) => ["employee-files", id, kind];
+export const queryEmployeeNotesKey = (id) => ["employee-notes", id];
+export const queryEmployeeLeavesKey = (id) => ["employee-leaves", id];

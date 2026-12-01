@@ -44,6 +44,7 @@ const TABLE_BY_ENTITY = {
   "credit-card-expenses": "credit_card_expenses",
   deliveries: "deliveries",
   deliverynotes: "deliverynotes",
+  employees: "employees",
   "fixed-expenses": "fixed_expenses",
   invoices: "invoices",
   orders: "orders",

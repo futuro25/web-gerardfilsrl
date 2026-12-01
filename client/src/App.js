@@ -47,6 +47,7 @@ import PendingInvoicesList from "./components/PendingInvoicesList";
 import PurchaseInvoices from "./components/PurchaseInvoices";
 import Aportes from "./components/Aportes";
 import Veps from "./components/Veps";
+import Employees from "./components/Employees";
 import _, { capitalize } from "lodash";
 import { useState } from "react";
 import usePresence from "./hooks/usePresence";
@@ -113,6 +114,7 @@ export default function App() {
           {userType === "ADMIN" && (
             <>
               <Route path="usuarios" element={<Users />} />
+              <Route path="empleados" element={<Employees />} />
               <Route path="en-linea" element={<OnlineUsers />} />
               <Route path="auditoria" element={<AuditLog />} />
             </>
