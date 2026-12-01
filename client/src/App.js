@@ -111,9 +111,10 @@ export default function App() {
       <Route path="/">
         <Route element={<RootLayout />}>
           <Route index element={<Home />} />
+          {/* Usuarios: exclusivo de lgedeon, igual que Control 2. */}
+          {username === "lgedeon" && <Route path="usuarios" element={<Users />} />}
           {userType === "ADMIN" && (
             <>
-              <Route path="usuarios" element={<Users />} />
               <Route path="empleados" element={<Employees />} />
               <Route path="en-linea" element={<OnlineUsers />} />
               <Route path="auditoria" element={<AuditLog />} />

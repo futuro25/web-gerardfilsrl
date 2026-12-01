@@ -65,8 +65,12 @@ export default function Home() {
     { label: "Logout", icon: LogOutIcon, path: "/logout", order: 99 },
   ];
 
-  if (sessionStorage.type === "ADMIN") {
+  // Usuarios: exclusivo de lgedeon, igual que Control 2.
+  if (sessionStorage.username === "lgedeon") {
     navItems.push({ label: "Usuarios", icon: UserPlus, path: "/usuarios", order: 12 });
+  }
+
+  if (sessionStorage.type === "ADMIN") {
     navItems.push({ label: "Empleados", icon: IdCard, path: "/empleados", order: 11.5 });
     navItems.push({ label: "En Linea", icon: Activity, path: "/en-linea", order: 13 });
     navItems.push({ label: "Auditoria", icon: History, path: "/auditoria", order: 14 });
@@ -78,8 +82,9 @@ export default function Home() {
     navItems = navItems.filter((item) => !blockedPaths.includes(item.path));
   }
 
-  // Acceso adicional para Carolina Lacunza: En Linea y Auditoria.
-  if (sessionStorage.username === "caro") {
+  // Acceso adicional para Carolina Lacunza: En Linea y Auditoria (solo si no es
+  // ADMIN; como ADMIN ya los tiene y se duplicarían en el menú).
+  if (sessionStorage.username === "caro" && sessionStorage.type !== "ADMIN") {
     navItems.push({ label: "En Linea", icon: Activity, path: "/en-linea", order: 13 });
     navItems.push({ label: "Auditoria", icon: History, path: "/auditoria", order: 14 });
   }
