@@ -120,6 +120,10 @@ export default function App() {
               <Route path="auditoria" element={<AuditLog />} />
             </>
           )}
+          {/* Christian Mastronardi: acceso puntual a Empleados (sin ser ADMIN). */}
+          {userType !== "ADMIN" && username === "cmastronardi" && (
+            <Route path="empleados" element={<Employees />} />
+          )}
           {userType !== "ADMIN" && username === "caro" && (
             <>
               <Route path="en-linea" element={<OnlineUsers />} />

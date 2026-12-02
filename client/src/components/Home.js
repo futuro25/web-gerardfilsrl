@@ -82,6 +82,12 @@ export default function Home() {
     navItems = navItems.filter((item) => !blockedPaths.includes(item.path));
   }
 
+  // Acceso puntual a Empleados para Christian Mastronardi (si no es ADMIN;
+  // como ADMIN ya lo tiene y se duplicaría en el menú).
+  if (sessionStorage.username === "cmastronardi" && sessionStorage.type !== "ADMIN") {
+    navItems.push({ label: "Empleados", icon: IdCard, path: "/empleados", order: 11.5 });
+  }
+
   // Acceso adicional para Carolina Lacunza: En Linea y Auditoria (solo si no es
   // ADMIN; como ADMIN ya los tiene y se duplicarían en el menú).
   if (sessionStorage.username === "caro" && sessionStorage.type !== "ADMIN") {

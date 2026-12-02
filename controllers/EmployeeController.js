@@ -125,6 +125,8 @@ async function removeUnreferencedFile(key) {
 // La API no tiene autenticación propia: el cliente manda x-user-id en cada
 // request (ver client/src/utils/apiIdentity.js). Verificamos que ese usuario
 // exista y sea ADMIN para no exponer los legajos a cualquier usuario.
+const EMPLOYEES_EXTRA_USERS = ["cmastronardi"];
+
 self.requireAdmin = async (req, res, next) => {
   try {
     const userId = parseInt(req.headers["x-user-id"], 10);
@@ -133,11 +135,14 @@ self.requireAdmin = async (req, res, next) => {
     }
     const { data, error } = await supabase
       .from("users")
-      .select("id, type")
+      .select("id, type, username")
       .eq("id", userId)
       .maybeSingle();
     if (error) throw error;
-    if (!data || data.type !== "ADMIN") {
+    // ADMIN, o usuarios con acceso puntual a Empleados (Christian Mastronardi).
+    const allowed =
+      data && (data.type === "ADMIN" || EMPLOYEES_EXTRA_USERS.includes(data.username));
+    if (!allowed) {
       return res.status(403).json({ error: "No tenés acceso a Empleados" });
     }
     next();
