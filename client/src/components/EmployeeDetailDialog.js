@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { DateTime } from "luxon";
-import { ExternalLinkIcon, Trash2 } from "lucide-react";
+import { ExternalLinkIcon, Eye, FileText, Image, Trash2 } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Input } from "./common/Input";
 import Button from "./common/Button";
@@ -103,6 +103,14 @@ export function seniority(hireDate, endDate) {
   if (y) parts.push(`${y} ${y === 1 ? "año" : "años"}`);
   if (m) parts.push(`${m} ${m === 1 ? "mes" : "meses"}`);
   return parts.join(" y ");
+}
+
+// Para buscar sin distinguir mayúsculas ni acentos.
+export function normalize(value) {
+  return String(value || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
 }
 
 // "expired" | "soon" (próximos 30 días) | null
@@ -997,6 +1005,295 @@ function NotesTab({ employeeId }) {
 }
 
 // ---------------------------------------------------------------------------
+// Legajo: todos los registros del empleado en una sola tabla (solo consulta).
+// La carga y el borrado se hacen en la pestaña de cada tipo.
+// ---------------------------------------------------------------------------
+
+const PAGE_SIZES = [10, 25, 50];
+
+function buildRecords({ studies, documents, leaves, notes }) {
+  const records = [
+    ...studies.map((f) => ({
+      id: `study-${f.id}`,
+      tab: "studies",
+      type: `Estudio médico - ${STUDY_TYPES[f.study_type] || "Otro"}`,
+      date: f.file_date,
+      info: f.title,
+      pill: STUDY_RESULTS[f.result],
+      expiresAt: f.expires_at,
+      file: f,
+    })),
+    ...documents.map((f) => ({
+      id: `document-${f.id}`,
+      tab: "documents",
+      type: "Documentación",
+      date: f.file_date,
+      info: f.title,
+      expiresAt: f.expires_at,
+      file: f,
+    })),
+    ...leaves.map((l) => {
+      const days = leaveDays(l.start_date, l.end_date);
+      const period = l.end_date
+        ? `Hasta ${utils.formatDate(l.end_date)} (${days} ${days === 1 ? "día" : "días"})`
+        : "Sin fecha de fin";
+      return {
+        id: `leave-${l.id}`,
+        tab: "leaves",
+        type: `Licencia - ${LEAVE_TYPES[l.leave_type] || l.leave_type}`,
+        date: l.start_date,
+        info: [period, l.description].filter(Boolean).join(" · "),
+        file: l.file_key ? l : null,
+      };
+    }),
+    ...notes.map((n) => ({
+      id: `note-${n.id}`,
+      tab: "notes",
+      type: `Observación - ${NOTE_TYPES[n.note_type]?.label || n.note_type}`,
+      date: n.date,
+      info: n.text,
+      file: null,
+    })),
+  ];
+  // Más nuevos primero; los que no tienen fecha quedan al final.
+  return records.sort((a, b) => toInputDate(b.date).localeCompare(toInputDate(a.date)));
+}
+
+function RecordTab({ employeeId, onOpenTab }) {
+  const [search, setSearch] = useState("");
+  const [typeFilter, setTypeFilter] = useState("");
+  const [pageSize, setPageSize] = useState(PAGE_SIZES[0]);
+  const [page, setPage] = useState(1);
+
+  const studiesQ = useQuery({
+    queryKey: queryEmployeeFilesKey(employeeId, "study"),
+    queryFn: () => fetchEmployeeFiles({ employeeId, kind: "study" }),
+  });
+  const documentsQ = useQuery({
+    queryKey: queryEmployeeFilesKey(employeeId, "document"),
+    queryFn: () => fetchEmployeeFiles({ employeeId, kind: "document" }),
+  });
+  const leavesQ = useQuery({
+    queryKey: queryEmployeeLeavesKey(employeeId),
+    queryFn: () => fetchEmployeeLeaves(employeeId),
+  });
+  const notesQ = useQuery({
+    queryKey: queryEmployeeNotesKey(employeeId),
+    queryFn: () => fetchEmployeeNotes(employeeId),
+  });
+  const queries = [studiesQ, documentsQ, leavesQ, notesQ];
+  const failed = queries.find((q) => q.isError);
+
+  const all = useMemo(
+    () =>
+      buildRecords({
+        studies: studiesQ.data?.data || [],
+        documents: documentsQ.data?.data || [],
+        leaves: leavesQ.data?.data || [],
+        notes: notesQ.data?.data || [],
+      }),
+    [studiesQ.data, documentsQ.data, leavesQ.data, notesQ.data]
+  );
+  const types = useMemo(
+    () => [...new Set(all.map((r) => r.type))].sort((a, b) => a.localeCompare(b)),
+    [all]
+  );
+
+  const term = normalize(search.trim());
+  const list = all.filter(
+    (r) =>
+      (!typeFilter || r.type === typeFilter) &&
+      (!term ||
+        normalize(
+          `${r.type} ${r.date ? utils.formatDate(r.date) : ""} ${r.info || ""} ${r.pill?.label || ""}`
+        ).includes(term))
+  );
+
+  const totalPages = Math.max(1, Math.ceil(list.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const from = (currentPage - 1) * pageSize;
+  const rows = list.slice(from, from + pageSize);
+  // Hasta 5 números de página alrededor de la actual.
+  const firstPage = Math.max(1, Math.min(currentPage - 2, totalPages - 4));
+  const pages = Array.from({ length: Math.min(5, totalPages) }, (_, i) => firstPage + i);
+
+  if (queries.some((q) => q.isLoading)) {
+    return (
+      <div className="flex justify-center py-6">
+        <Spinner />
+      </div>
+    );
+  }
+  if (failed) {
+    return <p className="text-sm text-red-600 py-6 text-center">{failed.error?.message}</p>;
+  }
+
+  const filterClass = "border border-slate-200 rounded px-2 py-1.5 text-sm bg-white";
+  const pageClass =
+    "min-h-9 min-w-9 px-2 text-sm text-blue-600 hover:bg-slate-100 disabled:text-slate-400 disabled:hover:bg-transparent";
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <label className="flex items-center gap-2 text-sm text-slate-600">
+          Mostrar
+          <select
+            className={filterClass}
+            value={pageSize}
+            onChange={(e) => {
+              setPageSize(Number(e.target.value));
+              setPage(1);
+            }}
+          >
+            {PAGE_SIZES.map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
+          </select>
+          registros
+        </label>
+        <input
+          type="search"
+          placeholder="Buscar…"
+          aria-label="Buscar en el legajo"
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(1);
+          }}
+          className={utils.cn(filterClass, "w-full sm:w-64")}
+        />
+      </div>
+
+      <label className="flex items-center gap-3 bg-slate-100 rounded px-3 py-2 text-sm text-slate-600">
+        <span className="shrink-0">Tipo de documento</span>
+        <select
+          className={utils.cn(filterClass, "w-full max-w-xs min-w-0")}
+          value={typeFilter}
+          onChange={(e) => {
+            setTypeFilter(e.target.value);
+            setPage(1);
+          }}
+        >
+          <option value="">Todos</option>
+          {types.map((t) => (
+            <option key={t} value={t}>
+              {t}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <div className="not-prose overflow-x-auto border-y border-slate-200">
+        <table className="w-full text-sm border-collapse">
+          <thead>
+            <tr className="text-left text-slate-800 border-b-2 border-slate-200">
+              <th className="p-3 font-semibold w-28">Fecha</th>
+              <th className="p-3 font-semibold sm:whitespace-nowrap">Tipo de documento</th>
+              <th className="p-3 font-semibold">Información adicional</th>
+              <th className="p-3 font-semibold text-center w-24">Visualizar</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.length === 0 ? (
+              <tr>
+                <td colSpan={4} className="p-6 text-center text-slate-500">
+                  {all.length === 0
+                    ? "Todavía no hay registros en el legajo"
+                    : "No hay registros que coincidan con los filtros"}
+                </td>
+              </tr>
+            ) : (
+              rows.map((r) => {
+                const isImage = r.file?.content_type?.startsWith("image/");
+                const Icon = !r.file ? Eye : isImage ? Image : FileText;
+                const label = r.file ? `Ver archivo: ${r.file.original_name || r.type}` : "Ver detalle";
+                return (
+                  <tr key={r.id} className="border-t border-slate-100 odd:bg-slate-50">
+                    <td className="px-3 py-1.5 text-slate-700 whitespace-nowrap">
+                      {r.date ? utils.formatDate(r.date) : "-"}
+                    </td>
+                    <td className="px-3 py-1.5 text-slate-800 sm:whitespace-nowrap">{r.type}</td>
+                    <td className="px-3 py-1.5 text-slate-600">
+                      <div className="flex flex-wrap items-center gap-2">
+                        {r.info && (
+                          <span className="line-clamp-2 break-words" title={r.info}>
+                            {r.info}
+                          </span>
+                        )}
+                        {r.pill && <Pill className={r.pill.className}>{r.pill.label}</Pill>}
+                        <ExpiryPill expiresAt={r.expiresAt} />
+                      </div>
+                    </td>
+                    <td className="px-3 py-1 text-center">
+                      <button
+                        type="button"
+                        onClick={() => (r.file ? openFile(r.file.file_key) : onOpenTab(r.tab))}
+                        className="inline-flex items-center justify-center min-h-9 min-w-9 rounded-md text-slate-600 hover:bg-slate-200 hover:text-slate-900"
+                        title={label}
+                        aria-label={label}
+                      >
+                        <Icon className="w-5 h-5" />
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-slate-600">
+          {list.length === 0
+            ? "0 registros"
+            : `Mostrando ${from + 1} a ${from + rows.length} de ${list.length} registros`}
+        </p>
+        {totalPages > 1 && (
+          <nav
+            aria-label="Páginas del legajo"
+            className="flex items-center border border-slate-200 rounded overflow-hidden"
+          >
+            <button
+              type="button"
+              className={pageClass}
+              disabled={currentPage === 1}
+              onClick={() => setPage(currentPage - 1)}
+            >
+              Anterior
+            </button>
+            {pages.map((n) => (
+              <button
+                key={n}
+                type="button"
+                aria-current={n === currentPage ? "page" : undefined}
+                className={utils.cn(
+                  pageClass,
+                  n === currentPage && "bg-blue-600 text-white hover:bg-blue-600"
+                )}
+                onClick={() => setPage(n)}
+              >
+                {n}
+              </button>
+            ))}
+            <button
+              type="button"
+              className={pageClass}
+              disabled={currentPage === totalPages}
+              onClick={() => setPage(currentPage + 1)}
+            >
+              Siguiente
+            </button>
+          </nav>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Dialog
 // ---------------------------------------------------------------------------
 
@@ -1007,7 +1304,7 @@ export default function EmployeeDetailDialog({
   employeeId,
   initialEmployee,
   positions = [],
-  initialTab = "personal",
+  initialTab = "record",
   onOpenChange,
 }) {
   const [tab, setTab] = useState(initialTab);
@@ -1028,7 +1325,7 @@ export default function EmployeeDetailDialog({
   return (
     <Dialog open={Boolean(employeeId)} onOpenChange={onOpenChange}>
       <DialogContent
-        className="w-[95vw] max-w-3xl h-[90vh] p-0 flex flex-col overflow-hidden"
+        className="w-[95vw] max-w-4xl h-[90vh] p-0 flex flex-col overflow-hidden"
         onOpenAutoFocus={(e) => e.preventDefault()}
       >
         <div className="flex items-start justify-between gap-2 px-6 pt-5 pb-3">
@@ -1071,6 +1368,9 @@ export default function EmployeeDetailDialog({
         ) : employee ? (
           <Tabs value={tab} onValueChange={setTab} className="flex flex-col min-h-0 flex-1">
             <TabsList className="flex h-auto w-full justify-start overflow-x-auto rounded-none border-b border-slate-200 bg-transparent p-0 px-4">
+              <TabsTrigger value="record" className={TAB_TRIGGER}>
+                Legajo
+              </TabsTrigger>
               <TabsTrigger value="personal" className={TAB_TRIGGER}>
                 Datos personales
               </TabsTrigger>
@@ -1088,6 +1388,9 @@ export default function EmployeeDetailDialog({
               </TabsTrigger>
             </TabsList>
             <div className="flex-1 overflow-y-auto px-6 py-4">
+              <TabsContent value="record">
+                <RecordTab key={employee.id} employeeId={employee.id} onOpenTab={setTab} />
+              </TabsContent>
               <TabsContent value="personal">
                 <PersonalDataTab
                   employee={employee}

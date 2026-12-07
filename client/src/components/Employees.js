@@ -11,7 +11,7 @@ import Button from "./common/Button";
 import FormActions from "./common/FormActions";
 import Spinner from "./common/Spinner";
 import { Dialog, DialogContent, DialogTitle } from "./common/Dialog";
-import EmployeeDetailDialog, { Pill, expiryStatus, seniority } from "./EmployeeDetailDialog";
+import EmployeeDetailDialog, { Pill, expiryStatus, normalize, seniority } from "./EmployeeDetailDialog";
 import * as utils from "../utils/utils";
 import { fetchEmployees, createEmployee } from "../apis/api.employees";
 import { queryEmployeesKey } from "../apis/queryKeys";
@@ -29,13 +29,6 @@ const emptyForm = () => ({
   hire_date: DateTime.now().toFormat("yyyy-MM-dd"),
   dni: "",
 });
-
-function normalize(value) {
-  return String(value || "")
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase();
-}
 
 function exportToExcel(list) {
   const headers = [
@@ -296,7 +289,7 @@ export default function Employees() {
                         <tr
                           key={e.id}
                           className="border-t border-slate-100 hover:bg-slate-50 cursor-pointer"
-                          onClick={() => setDetail({ employee: e, tab: "personal" })}
+                          onClick={() => setDetail({ employee: e, tab: "record" })}
                         >
                           <td className="p-3 text-slate-800 font-medium">
                             {e.last_name}, {e.first_name}
@@ -346,7 +339,7 @@ export default function Employees() {
                               className="inline-flex items-center justify-center min-h-10 min-w-10 p-2 rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-700"
                               onClick={(ev) => {
                                 ev.stopPropagation();
-                                setDetail({ employee: e, tab: "personal" });
+                                setDetail({ employee: e, tab: "record" });
                               }}
                               title="Ver legajo"
                               aria-label="Ver legajo"
@@ -426,7 +419,7 @@ export default function Employees() {
       <EmployeeDetailDialog
         employeeId={detail?.employee?.id || null}
         initialEmployee={detail?.employee}
-        initialTab={detail?.tab || "personal"}
+        initialTab={detail?.tab || "record"}
         positions={positions}
         onOpenChange={(open) => !open && setDetail(null)}
       />
