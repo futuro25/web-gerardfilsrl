@@ -424,53 +424,43 @@ function PersonalDataTab({ employee, positions, onSaved, onDeleted }) {
 }
 
 // ---------------------------------------------------------------------------
-// Estudios y documentación (mismo componente, distinto "kind")
+// Formularios de carga. Se usan en la pestaña de cada tipo y en "Legajo".
+// Cada uno se monta al abrirse, así que arranca siempre vacío.
 // ---------------------------------------------------------------------------
 
-function FilesTab({ employeeId, kind }) {
+function FormButtons({ onCancel, isSaving, savingLabel, submitLabel = "Guardar" }) {
+  return (
+    <div className="flex justify-end gap-2">
+      {onCancel && (
+        <Button type="button" variant="outlined" size="sm" onClick={onCancel} disabled={isSaving}>
+          Cancelar
+        </Button>
+      )}
+      <Button type="submit" variant="alternative" size="sm" disabled={isSaving}>
+        {isSaving ? savingLabel : submitLabel}
+      </Button>
+    </div>
+  );
+}
+
+const FORM_BOX = "flex flex-col gap-3 bg-slate-50 border border-slate-200 rounded-lg p-4";
+
+// Estudios (kind = "study") y documentación (kind = "document").
+function FileForm({ employeeId, kind, onDone, onCancel, className }) {
   const queryClient = useQueryClient();
   const isStudy = kind === "study";
   const uploadRef = useRef(null);
-  const [formOpen, setFormOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState(null);
-  const [deleteTarget, setDeleteTarget] = useState(null);
-
-  const emptyForm = {
-    title: "",
-    study_type: "preocupacional",
-    result: "apto",
-    file_date: today(),
-    expires_at: "",
-  };
-  const { register, handleSubmit, reset } = useForm({ defaultValues: emptyForm });
-
-  const queryKey = queryEmployeeFilesKey(employeeId, kind);
-  const { data: res, isLoading } = useQuery({
-    queryKey,
-    queryFn: () => fetchEmployeeFiles({ employeeId, kind }),
-  });
-  const list = res?.data || [];
-
-  const invalidate = () => {
-    queryClient.invalidateQueries({ queryKey });
-    if (isStudy) queryClient.invalidateQueries({ queryKey: ["employees"] });
-  };
-
-  const deleteMut = useMutation({
-    mutationFn: (id) => deleteEmployeeFile({ employeeId, id }),
-    onSuccess: () => {
-      invalidate();
-      setDeleteTarget(null);
+  const { register, handleSubmit } = useForm({
+    defaultValues: {
+      title: "",
+      study_type: "preocupacional",
+      result: "apto",
+      file_date: today(),
+      expires_at: "",
     },
   });
-
-  const openForm = () => {
-    reset(emptyForm);
-    uploadRef.current?.reset();
-    setSaveError(null);
-    setFormOpen(true);
-  };
 
   const onSubmit = async (data) => {
     const file = uploadRef.current?.getImageFile();
@@ -499,16 +489,239 @@ function FilesTab({ employeeId, kind }) {
         original_name: uploaded.original_name,
         content_type: uploaded.content_type,
       });
-      invalidate();
-      setFormOpen(false);
+      queryClient.invalidateQueries({ queryKey: queryEmployeeFilesKey(employeeId, kind) });
+      if (isStudy) queryClient.invalidateQueries({ queryKey: ["employees"] });
+      onDone?.();
     } catch (e) {
       // Si el archivo se subió pero el registro no se guardó, no lo dejamos en R2.
       if (uploaded?.key) discardEmployeeUpload(uploaded.key).catch(() => {});
       setSaveError(e.message || "Error al guardar");
-    } finally {
       setIsSaving(false);
     }
   };
+
+  return (
+    <form onSubmit={handleSubmit(onSubmit)} className={className ?? FORM_BOX}>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {isStudy ? (
+          <>
+            <div>
+              <label className={LABEL_CLASS}>Tipo de estudio</label>
+              <select className={SELECT_CLASS} {...register("study_type")}>
+                {Object.entries(STUDY_TYPES).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className={LABEL_CLASS}>Resultado</label>
+              <select className={SELECT_CLASS} {...register("result")}>
+                {Object.entries(STUDY_RESULTS).map(([value, { label }]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="col-span-full">
+              <Input
+                label="Descripción (opcional)"
+                type="text"
+                placeholder="Ej: Audiometría, placa de tórax…"
+                {...register("title")}
+              />
+            </div>
+          </>
+        ) : (
+          <div className="col-span-full">
+            <Input
+              label="Descripción *"
+              type="text"
+              placeholder="Ej: DNI, alta temprana, contrato, constancia de CBU…"
+              {...register("title")}
+            />
+          </div>
+        )}
+        <Input
+          label={isStudy ? "Fecha del estudio" : "Fecha del documento"}
+          type="date"
+          {...register("file_date")}
+        />
+        <Input label="Vencimiento (opcional)" type="date" {...register("expires_at")} />
+      </div>
+      <MovementDocumentUpload
+        ref={uploadRef}
+        label="Archivo *"
+        hint="Arrastrá el archivo acá o hacé click para subir"
+      />
+      {saveError && <p className="text-sm text-red-600">{saveError}</p>}
+      <FormButtons onCancel={onCancel} isSaving={isSaving} savingLabel="Subiendo…" />
+    </form>
+  );
+}
+
+function LeaveForm({ employeeId, onDone, onCancel, className }) {
+  const queryClient = useQueryClient();
+  const uploadRef = useRef(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState(null);
+  const { register, handleSubmit } = useForm({
+    defaultValues: { leave_type: "enfermedad", start_date: today(), end_date: "", description: "" },
+  });
+
+  const onSubmit = async (data) => {
+    if (data.end_date && data.end_date < data.start_date) {
+      setSaveError("La fecha hasta no puede ser anterior a la fecha desde");
+      return;
+    }
+    setIsSaving(true);
+    setSaveError(null);
+    let uploaded = null;
+    try {
+      const file = uploadRef.current?.getImageFile();
+      if (file) uploaded = await uploadEmployeeFile(file);
+      await createEmployeeLeave({
+        employeeId,
+        ...data,
+        ...(uploaded
+          ? {
+              file_key: uploaded.key,
+              original_name: uploaded.original_name,
+              content_type: uploaded.content_type,
+            }
+          : {}),
+      });
+      queryClient.invalidateQueries({ queryKey: queryEmployeeLeavesKey(employeeId) });
+      onDone?.();
+    } catch (e) {
+      if (uploaded?.key) discardEmployeeUpload(uploaded.key).catch(() => {});
+      setSaveError(e.message || "Error al guardar");
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit(onSubmit)} className={className ?? FORM_BOX}>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label className={LABEL_CLASS}>Tipo</label>
+          <select className={SELECT_CLASS} {...register("leave_type")}>
+            {Object.entries(LEAVE_TYPES).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </div>
+        <Input label="Desde *" type="date" {...register("start_date", { required: true })} />
+        <Input label="Hasta" type="date" {...register("end_date")} />
+      </div>
+      <div>
+        <label className={LABEL_CLASS}>Detalle (opcional)</label>
+        <textarea rows={2} className={TEXTAREA_CLASS} {...register("description")} />
+      </div>
+      <MovementDocumentUpload
+        ref={uploadRef}
+        label="Certificado (opcional)"
+        hint="Arrastrá el certificado acá o hacé click para subir"
+      />
+      {saveError && <p className="text-sm text-red-600">{saveError}</p>}
+      <FormButtons onCancel={onCancel} isSaving={isSaving} savingLabel="Guardando…" />
+    </form>
+  );
+}
+
+function NoteForm({ employeeId, onDone, onCancel, className }) {
+  const queryClient = useQueryClient();
+  const [saveError, setSaveError] = useState(null);
+  const emptyForm = { date: today(), note_type: "general", text: "" };
+  const { register, handleSubmit, reset } = useForm({ defaultValues: emptyForm });
+
+  const createMut = useMutation({
+    mutationFn: (data) => createEmployeeNote({ employeeId, ...data }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryEmployeeNotesKey(employeeId) });
+      reset(emptyForm);
+      onDone?.();
+    },
+    onError: (e) => setSaveError(e.message || "Error al guardar"),
+  });
+
+  const onSubmit = (data) => {
+    if (!data.text.trim()) {
+      setSaveError("Escribí la observación");
+      return;
+    }
+    setSaveError(null);
+    createMut.mutate(data);
+  };
+
+  return (
+    <form onSubmit={handleSubmit(onSubmit)} className={className ?? FORM_BOX}>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <Input label="Fecha" type="date" {...register("date", { required: true })} />
+        <div>
+          <label className={LABEL_CLASS}>Tipo</label>
+          <select className={SELECT_CLASS} {...register("note_type")}>
+            {Object.entries(NOTE_TYPES).map(([value, { label }]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+      <div>
+        <label className={LABEL_CLASS}>Observación</label>
+        <textarea
+          rows={3}
+          className={TEXTAREA_CLASS}
+          placeholder="Escribí la nota…"
+          {...register("text")}
+        />
+      </div>
+      {saveError && <p className="text-sm text-red-600">{saveError}</p>}
+      <FormButtons
+        onCancel={onCancel}
+        isSaving={createMut.isPending}
+        savingLabel="Guardando…"
+        submitLabel={onCancel ? "Guardar" : "Agregar observación"}
+      />
+    </form>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Estudios y documentación (mismo componente, distinto "kind")
+// ---------------------------------------------------------------------------
+
+function FilesTab({ employeeId, kind }) {
+  const queryClient = useQueryClient();
+  const isStudy = kind === "study";
+  const [formOpen, setFormOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+
+  const queryKey = queryEmployeeFilesKey(employeeId, kind);
+  const { data: res, isLoading } = useQuery({
+    queryKey,
+    queryFn: () => fetchEmployeeFiles({ employeeId, kind }),
+  });
+  const list = res?.data || [];
+
+  const invalidate = () => {
+    queryClient.invalidateQueries({ queryKey });
+    if (isStudy) queryClient.invalidateQueries({ queryKey: ["employees"] });
+  };
+
+  const deleteMut = useMutation({
+    mutationFn: (id) => deleteEmployeeFile({ employeeId, id }),
+    onSuccess: () => {
+      invalidate();
+      setDeleteTarget(null);
+    },
+  });
 
   return (
     <div className="flex flex-col gap-3">
@@ -517,87 +730,19 @@ function FilesTab({ employeeId, kind }) {
           {list.length} {isStudy ? "estudio(s)" : "documento(s)"}
         </p>
         {!formOpen && (
-          <Button variant="alternative" size="sm" onClick={openForm}>
+          <Button variant="alternative" size="sm" onClick={() => setFormOpen(true)}>
             {isStudy ? "Agregar estudio" : "Agregar documento"}
           </Button>
         )}
       </div>
 
       {formOpen && (
-        <form
-          onSubmit={handleSubmit(onSubmit)}
-          className="flex flex-col gap-3 bg-slate-50 border border-slate-200 rounded-lg p-4"
-        >
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {isStudy ? (
-              <>
-                <div>
-                  <label className={LABEL_CLASS}>Tipo de estudio</label>
-                  <select className={SELECT_CLASS} {...register("study_type")}>
-                    {Object.entries(STUDY_TYPES).map(([value, label]) => (
-                      <option key={value} value={value}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className={LABEL_CLASS}>Resultado</label>
-                  <select className={SELECT_CLASS} {...register("result")}>
-                    {Object.entries(STUDY_RESULTS).map(([value, { label }]) => (
-                      <option key={value} value={value}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="col-span-full">
-                  <Input
-                    label="Descripción (opcional)"
-                    type="text"
-                    placeholder="Ej: Audiometría, placa de tórax…"
-                    {...register("title")}
-                  />
-                </div>
-              </>
-            ) : (
-              <div className="col-span-full">
-                <Input
-                  label="Descripción *"
-                  type="text"
-                  placeholder="Ej: DNI, alta temprana, contrato, constancia de CBU…"
-                  {...register("title")}
-                />
-              </div>
-            )}
-            <Input
-              label={isStudy ? "Fecha del estudio" : "Fecha del documento"}
-              type="date"
-              {...register("file_date")}
-            />
-            <Input label="Vencimiento (opcional)" type="date" {...register("expires_at")} />
-          </div>
-          <MovementDocumentUpload
-            ref={uploadRef}
-            label="Archivo *"
-            hint="Arrastrá el archivo acá o hacé click para subir"
-          />
-          {saveError && <p className="text-sm text-red-600">{saveError}</p>}
-          <div className="flex justify-end gap-2">
-            <Button
-              type="button"
-              variant="outlined"
-              size="sm"
-              onClick={() => setFormOpen(false)}
-              disabled={isSaving}
-            >
-              Cancelar
-            </Button>
-            <Button type="submit" variant="alternative" size="sm" disabled={isSaving}>
-              {isSaving ? "Subiendo…" : "Guardar"}
-            </Button>
-          </div>
-        </form>
+        <FileForm
+          employeeId={employeeId}
+          kind={kind}
+          onDone={() => setFormOpen(false)}
+          onCancel={() => setFormOpen(false)}
+        />
       )}
 
       {isLoading ? (
@@ -674,14 +819,8 @@ function leaveDays(start, end) {
 
 function LeavesTab({ employeeId }) {
   const queryClient = useQueryClient();
-  const uploadRef = useRef(null);
   const [formOpen, setFormOpen] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
-  const [saveError, setSaveError] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
-
-  const emptyForm = { leave_type: "enfermedad", start_date: today(), end_date: "", description: "" };
-  const { register, handleSubmit, reset } = useForm({ defaultValues: emptyForm });
 
   const queryKey = queryEmployeeLeavesKey(employeeId);
   const { data: res, isLoading } = useQuery({
@@ -698,100 +837,23 @@ function LeavesTab({ employeeId }) {
     },
   });
 
-  const openForm = () => {
-    reset(emptyForm);
-    uploadRef.current?.reset();
-    setSaveError(null);
-    setFormOpen(true);
-  };
-
-  const onSubmit = async (data) => {
-    if (data.end_date && data.end_date < data.start_date) {
-      setSaveError("La fecha hasta no puede ser anterior a la fecha desde");
-      return;
-    }
-    setIsSaving(true);
-    setSaveError(null);
-    let uploaded = null;
-    try {
-      const file = uploadRef.current?.getImageFile();
-      if (file) uploaded = await uploadEmployeeFile(file);
-      await createEmployeeLeave({
-        employeeId,
-        ...data,
-        ...(uploaded
-          ? {
-              file_key: uploaded.key,
-              original_name: uploaded.original_name,
-              content_type: uploaded.content_type,
-            }
-          : {}),
-      });
-      queryClient.invalidateQueries({ queryKey });
-      setFormOpen(false);
-    } catch (e) {
-      if (uploaded?.key) discardEmployeeUpload(uploaded.key).catch(() => {});
-      setSaveError(e.message || "Error al guardar");
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
         <p className="text-sm text-slate-600">{list.length} licencia(s)</p>
         {!formOpen && (
-          <Button variant="alternative" size="sm" onClick={openForm}>
+          <Button variant="alternative" size="sm" onClick={() => setFormOpen(true)}>
             Agregar licencia
           </Button>
         )}
       </div>
 
       {formOpen && (
-        <form
-          onSubmit={handleSubmit(onSubmit)}
-          className="flex flex-col gap-3 bg-slate-50 border border-slate-200 rounded-lg p-4"
-        >
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
-              <label className={LABEL_CLASS}>Tipo</label>
-              <select className={SELECT_CLASS} {...register("leave_type")}>
-                {Object.entries(LEAVE_TYPES).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <Input label="Desde *" type="date" {...register("start_date", { required: true })} />
-            <Input label="Hasta" type="date" {...register("end_date")} />
-          </div>
-          <div>
-            <label className={LABEL_CLASS}>Detalle (opcional)</label>
-            <textarea rows={2} className={TEXTAREA_CLASS} {...register("description")} />
-          </div>
-          <MovementDocumentUpload
-            ref={uploadRef}
-            label="Certificado (opcional)"
-            hint="Arrastrá el certificado acá o hacé click para subir"
-          />
-          {saveError && <p className="text-sm text-red-600">{saveError}</p>}
-          <div className="flex justify-end gap-2">
-            <Button
-              type="button"
-              variant="outlined"
-              size="sm"
-              onClick={() => setFormOpen(false)}
-              disabled={isSaving}
-            >
-              Cancelar
-            </Button>
-            <Button type="submit" variant="alternative" size="sm" disabled={isSaving}>
-              {isSaving ? "Guardando…" : "Guardar"}
-            </Button>
-          </div>
-        </form>
+        <LeaveForm
+          employeeId={employeeId}
+          onDone={() => setFormOpen(false)}
+          onCancel={() => setFormOpen(false)}
+        />
       )}
 
       {isLoading ? (
@@ -862,12 +924,8 @@ function LeavesTab({ employeeId }) {
 
 function NotesTab({ employeeId }) {
   const queryClient = useQueryClient();
-  const [saveError, setSaveError] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [typeFilter, setTypeFilter] = useState("");
-
-  const emptyForm = { date: today(), note_type: "general", text: "" };
-  const { register, handleSubmit, reset } = useForm({ defaultValues: emptyForm });
 
   const queryKey = queryEmployeeNotesKey(employeeId);
   const { data: res, isLoading } = useQuery({
@@ -877,15 +935,6 @@ function NotesTab({ employeeId }) {
   const all = res?.data || [];
   const list = typeFilter ? all.filter((n) => n.note_type === typeFilter) : all;
 
-  const createMut = useMutation({
-    mutationFn: (data) => createEmployeeNote({ employeeId, ...data }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey });
-      reset(emptyForm);
-    },
-    onError: (e) => setSaveError(e.message || "Error al guardar"),
-  });
-
   const deleteMut = useMutation({
     mutationFn: (id) => deleteEmployeeNote({ employeeId, id }),
     onSuccess: () => {
@@ -894,50 +943,9 @@ function NotesTab({ employeeId }) {
     },
   });
 
-  const onSubmit = (data) => {
-    if (!data.text.trim()) {
-      setSaveError("Escribí la observación");
-      return;
-    }
-    setSaveError(null);
-    createMut.mutate(data);
-  };
-
   return (
     <div className="flex flex-col gap-3">
-      <form
-        onSubmit={handleSubmit(onSubmit)}
-        className="flex flex-col gap-3 bg-slate-50 border border-slate-200 rounded-lg p-4"
-      >
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <Input label="Fecha" type="date" {...register("date", { required: true })} />
-          <div>
-            <label className={LABEL_CLASS}>Tipo</label>
-            <select className={SELECT_CLASS} {...register("note_type")}>
-              {Object.entries(NOTE_TYPES).map(([value, { label }]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-        <div>
-          <label className={LABEL_CLASS}>Observación</label>
-          <textarea
-            rows={3}
-            className={TEXTAREA_CLASS}
-            placeholder="Escribí la nota…"
-            {...register("text")}
-          />
-        </div>
-        {saveError && <p className="text-sm text-red-600">{saveError}</p>}
-        <div className="flex justify-end">
-          <Button type="submit" variant="alternative" size="sm" disabled={createMut.isPending}>
-            {createMut.isPending ? "Guardando…" : "Agregar observación"}
-          </Button>
-        </div>
-      </form>
+      <NoteForm employeeId={employeeId} />
 
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm text-slate-600">{list.length} observación(es)</p>
@@ -1005,11 +1013,51 @@ function NotesTab({ employeeId }) {
 }
 
 // ---------------------------------------------------------------------------
-// Legajo: todos los registros del empleado en una sola tabla (solo consulta).
-// La carga y el borrado se hacen en la pestaña de cada tipo.
+// Legajo: todos los registros del empleado en una sola tabla. Desde acá se
+// puede cargar cualquier tipo de registro; el borrado se hace en su pestaña.
 // ---------------------------------------------------------------------------
 
 const PAGE_SIZES = [10, 25, 50];
+
+const NEW_RECORD_TYPES = {
+  study: "Estudio médico",
+  document: "Documentación",
+  leave: "Licencia / ausencia",
+  note: "Observación",
+};
+
+function NewRecordForm({ employeeId, onDone, onCancel }) {
+  const [type, setType] = useState("study");
+  const props = { employeeId, onDone, onCancel, className: "flex flex-col gap-3" };
+  return (
+    <div className={FORM_BOX}>
+      <h3 className="text-sm font-semibold text-slate-800">Nuevo registro</h3>
+      <div className="sm:w-1/2 sm:pr-1.5">
+        <label className={LABEL_CLASS} htmlFor="new-record-type">
+          Tipo de registro
+        </label>
+        <select
+          id="new-record-type"
+          className={SELECT_CLASS}
+          value={type}
+          onChange={(e) => setType(e.target.value)}
+        >
+          {Object.entries(NEW_RECORD_TYPES).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </div>
+      {/* key: al cambiar de tipo el formulario arranca de cero. */}
+      {(type === "study" || type === "document") && (
+        <FileForm key={type} kind={type} {...props} />
+      )}
+      {type === "leave" && <LeaveForm key={type} {...props} />}
+      {type === "note" && <NoteForm key={type} {...props} />}
+    </div>
+  );
+}
 
 function buildRecords({ studies, documents, leaves, notes }) {
   const records = [
@@ -1060,6 +1108,8 @@ function buildRecords({ studies, documents, leaves, notes }) {
 }
 
 function RecordTab({ employeeId, onOpenTab }) {
+  const [formOpen, setFormOpen] = useState(false);
+  const [saved, setSaved] = useState(false);
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("");
   const [pageSize, setPageSize] = useState(PAGE_SIZES[0]);
@@ -1134,6 +1184,34 @@ function RecordTab({ employeeId, onOpenTab }) {
 
   return (
     <div className="flex flex-col gap-3">
+      <div className="flex items-center justify-end gap-3">
+        {saved && !formOpen && <span className="text-xs text-emerald-600">Registro guardado</span>}
+        {!formOpen && (
+          <Button
+            variant="alternative"
+            size="sm"
+            onClick={() => {
+              setSaved(false);
+              setFormOpen(true);
+            }}
+          >
+            Nuevo registro
+          </Button>
+        )}
+      </div>
+
+      {formOpen && (
+        <NewRecordForm
+          employeeId={employeeId}
+          onDone={() => {
+            setFormOpen(false);
+            setSaved(true);
+            setPage(1);
+          }}
+          onCancel={() => setFormOpen(false)}
+        />
+      )}
+
       <div className="flex flex-wrap items-center justify-between gap-2">
         <label className="flex items-center gap-2 text-sm text-slate-600">
           Mostrar
