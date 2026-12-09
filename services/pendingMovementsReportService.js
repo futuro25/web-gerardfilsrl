@@ -6,8 +6,8 @@ const {
   attachPaycheckSupplier,
 } = require("../controllers/PaycheckController");
 
-const CHEQUES_DUE_DAYS = 90;
-const VEPS_DUE_DAYS = 90;
+const CHEQUES_DUE_DAYS = 180;
+const VEPS_DUE_DAYS = 180;
 const FUTURE_BALANCE_DAYS = 60;
 
 const EXPENSE_CATEGORY_LABELS = {
