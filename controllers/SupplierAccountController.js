@@ -165,6 +165,7 @@ function creditNoteMovementItems(creditNotes, invoiceNumberById = {}) {
 function paymentOrderItems(orders) {
   return (orders || []).map((po) => {
     const amt = Math.abs(parseAmount(po.amount));
+    const isCreditNote = po.payment_method === "NOTA DE CREDITO";
     const invoiceKey =
       po.supplier_invoice_id != null
         ? `supplier-invoice-${po.supplier_invoice_id}`
@@ -181,9 +182,13 @@ function paymentOrderItems(orders) {
       movement_type: "EGRESO",
       category: "ORDEN_PAGO",
       date: po.payment_date,
-      description: po.description
-        ? `Orden de Pago ${po.order_number} - ${po.description}`
-        : `Orden de Pago ${po.order_number}`,
+      description:
+        (po.description
+          ? `Orden de Pago ${po.order_number} - ${po.description}`
+          : `Orden de Pago ${po.order_number}`) +
+        (isCreditNote && po.credit_note_number
+          ? ` · NC ${po.credit_note_number}`
+          : ""),
       invoice_number: null,
       order_number: po.order_number,
       payment_method: po.payment_method,
@@ -200,8 +205,19 @@ function paymentOrderItems(orders) {
         cheque_bank: po.cheque_bank ?? null,
         cheque_due_date: po.cheque_due_date ?? null,
         bank: po.bank ?? null,
+        credit_note_number: po.credit_note_number ?? null,
+        credit_note_net: po.credit_note_net ?? null,
+        credit_note_iva: po.credit_note_iva ?? null,
       },
-      taxes: [],
+      credit_note_number: isCreditNote ? po.credit_note_number ?? null : undefined,
+      // NC aplicada como pago: se muestra su neto e IVA discriminados.
+      taxes:
+        isCreditNote && po.credit_note_iva != null
+          ? [
+              { name: "Neto", amount: parseAmount(po.credit_note_net) },
+              { name: "IVA", amount: parseAmount(po.credit_note_iva) },
+            ]
+          : [],
     };
   });
 }
@@ -663,7 +679,10 @@ self.getSupplierAccount = async (req, res) => {
         cheque_number,
         cheque_bank,
         cheque_due_date,
-        bank
+        bank,
+        credit_note_number,
+        credit_note_net,
+        credit_note_iva
       `
       )
       .eq("supplier_id", supplierId)

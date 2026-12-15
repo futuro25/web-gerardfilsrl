@@ -355,6 +355,23 @@ export default function PurchaseInvoiceDetailDialog({
                   </span>
                 </div>
               )}
+              {existingOrder.payment_method === "NOTA DE CREDITO" &&
+                existingOrder.credit_note_iva != null && (
+                  <>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-slate-500 text-xs">Neto gravado NC</span>
+                      <span className="font-medium text-slate-700">
+                        {utils.formatAmount(existingOrder.credit_note_net)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-slate-500 text-xs">IVA NC</span>
+                      <span className="font-medium text-slate-700">
+                        {utils.formatAmount(existingOrder.credit_note_iva)}
+                      </span>
+                    </div>
+                  </>
+                )}
               <div className="flex justify-between text-sm">
                 <span className="text-slate-500 text-xs">Fecha de pago</span>
                 <span className="font-medium text-slate-700">
