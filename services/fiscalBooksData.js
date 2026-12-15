@@ -136,6 +136,123 @@ function dedupeFiscalRecords(items) {
   );
 }
 
+/**
+ * Lleva el número de una NC al formato de las facturas ("A0001-00000123").
+ * La letra, si no se cargó, se toma de la factura que cancela.
+ */
+function normalizeComprobanteReference(raw, fallbackLetter = "") {
+  const str = String(raw || "").trim().toUpperCase();
+  if (!str) return "";
+  const letterMatch = str.match(/[A-Z]/);
+  const letter = letterMatch ? letterMatch[0] : String(fallbackLetter || "").toUpperCase();
+  const groups = str.match(/\d+/g) || [];
+  let pv;
+  let num;
+  if (groups.length >= 2) {
+    pv = groups[groups.length - 2];
+    num = groups[groups.length - 1];
+  } else if (groups.length === 1 && groups[0].length > 8) {
+    pv = groups[0].slice(0, groups[0].length - 8);
+    num = groups[0].slice(-8);
+  } else {
+    pv = "0";
+    num = groups[0] || "0";
+  }
+  return `${letter}${pv.slice(-4).padStart(4, "0")}-${num.slice(-8).padStart(8, "0")}`;
+}
+
+/**
+ * Notas de crédito de proveedores aplicadas como forma de pago en una OP.
+ * Van al libro como comprobante NC (restan crédito fiscal). Se agrupan por
+ * proveedor + número, por si una misma NC se usó en más de una factura.
+ */
+async function buildComprasCreditNotes(from, to, supplierById) {
+  const { data: orders, error } = await supabase
+    .from("payment_orders")
+    .select("*")
+    .eq("payment_method", "NOTA DE CREDITO")
+    .gte("payment_date", from)
+    .lte("payment_date", to)
+    .is("deleted_at", null);
+  if (error) throw error;
+
+  // Sin neto/IVA discriminado (migración sin correr) no se puede informar.
+  const rows = (orders || []).filter(
+    (o) =>
+      String(o.credit_note_number || "").trim() &&
+      o.credit_note_net != null &&
+      o.credit_note_iva != null
+  );
+  if (!rows.length) return [];
+
+  const invoiceIds = [
+    ...new Set(rows.map((o) => o.supplier_invoice_id).filter((id) => id != null)),
+  ];
+  const invoiceById = {};
+  if (invoiceIds.length) {
+    const { data: invoices, error: invErr } = await supabase
+      .from("supplier_invoices")
+      .select("id, supplier_id, invoice_number")
+      .in("id", invoiceIds);
+    if (invErr) throw invErr;
+    (invoices || []).forEach((inv) => {
+      invoiceById[inv.id] = inv;
+    });
+  }
+
+  const byKey = new Map();
+  rows.forEach((o) => {
+    const invoice = invoiceById[o.supplier_invoice_id] || null;
+    const supplierId = o.supplier_id ?? invoice?.supplier_id ?? null;
+    const reference = normalizeComprobanteReference(
+      o.credit_note_number,
+      String(invoice?.invoice_number || "").trim().charAt(0)
+    );
+    const key = `${supplierId}:${normalizeInvoiceNumber(reference)}`;
+    const total = absMoney(o.amount);
+    const net = absMoney(o.credit_note_net);
+    const iva = absMoney(o.credit_note_iva);
+    const existing = byKey.get(key);
+    if (existing) {
+      existing.total += total;
+      existing.net_amount += net;
+      existing.amount = existing.total;
+      existing.taxes[0].amount += iva;
+      existing.payment_order_ids.push(o.id);
+      if (o.payment_date && o.payment_date < existing.date) {
+        existing.date = String(o.payment_date).slice(0, 10);
+      }
+      return;
+    }
+    byKey.set(key, {
+      id: `credit-note-${o.id}`,
+      source: "credit_note",
+      document_type: "NC",
+      reference,
+      date: o.payment_date ? String(o.payment_date).slice(0, 10) : "",
+      total,
+      net_amount: net,
+      amount: total,
+      taxes: [{ id: null, name: "IVA", amount: iva }],
+      supplier: mapSupplier(supplierById[supplierId]),
+      invoice_number: invoice?.invoice_number || null,
+      payment_order_ids: [o.id],
+    });
+  });
+
+  return Array.from(byKey.values()).map((item) => ({
+    ...item,
+    total: roundMoney(item.total),
+    amount: roundMoney(item.amount),
+    net_amount: roundMoney(item.net_amount),
+    taxes: item.taxes.map((t) => ({ ...t, amount: roundMoney(t.amount) })),
+  }));
+}
+
+function roundMoney(value) {
+  return Math.round(parseNum(value) * 100) / 100;
+}
+
 async function buildComprasComprobantes(from, to) {
   const { data: suppliers, error: supErr } = await supabase
     .from("suppliers")
@@ -214,7 +331,14 @@ async function buildComprasComprobantes(from, to) {
       };
     });
 
-  return dedupeFiscalRecords([...controlItems, ...cashflowItems]);
+  // Las NC van aparte del deduplicado de facturas: comparten numeración con
+  // ellas por proveedor y se agruparían con una factura del mismo número.
+  const creditNoteItems = await buildComprasCreditNotes(from, to, supplierById);
+
+  return [
+    ...dedupeFiscalRecords([...controlItems, ...cashflowItems]),
+    ...creditNoteItems,
+  ].sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
 }
 
 async function buildVentasComprobantes(from, to) {
@@ -305,6 +429,7 @@ async function buildVentasComprobantes(from, to) {
 }
 
 module.exports = {
+  normalizeComprobanteReference,
   buildComprasComprobantes,
   buildVentasComprobantes,
 };

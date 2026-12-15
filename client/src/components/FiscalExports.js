@@ -74,8 +74,15 @@ const FiscalExports = () => {
     return `${d}/${m}/${y}`;
   };
 
-  const getTipoComprobante = (ref) => {
+  const getTipoComprobante = (ref, documentType) => {
     const letra = ref?.charAt(0);
+    // Notas de crédito (códigos AFIP): A 003, B 008, C 013.
+    if (documentType === "NC") {
+      if (letra === "A") return "003";
+      if (letra === "B") return "008";
+      if (letra === "C") return "013";
+      return "000";
+    }
     if (letra === "A") return "001";
     if (letra === "B") return "006";
     if (letra === "C") return "011";
@@ -123,9 +130,9 @@ const FiscalExports = () => {
       if (data.error) throw new Error(data.error);
 
       const lines = data.map((item) => {
-        const { reference, date, supplier, taxes } = item;
+        const { reference, date, supplier, taxes, document_type } = item;
 
-        const tipoComprobante = getTipoComprobante(reference);
+        const tipoComprobante = getTipoComprobante(reference, document_type);
         const puntoVenta = reference?.slice(1, 5) || "0000";
         const numeroComprobante = reference?.slice(6) || "0";
 
@@ -210,9 +217,9 @@ const FiscalExports = () => {
       if (data.error) throw new Error(data.error);
 
       const lines = data.flatMap((item) => {
-        const { reference, taxes, supplier } = item;
+        const { reference, taxes, supplier, document_type } = item;
 
-        const tipoComprobante = getTipoComprobante(reference);
+        const tipoComprobante = getTipoComprobante(reference, document_type);
         const puntoVenta = reference?.slice(1, 5) || "0000";
         const numeroComprobante = reference?.slice(6) || "0";
 

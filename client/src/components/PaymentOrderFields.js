@@ -3,6 +3,12 @@ import { useForm } from "react-hook-form";
 import { DateTime } from "luxon";
 import { Input } from "./common/Input";
 import * as utils from "../utils/utils";
+import {
+  CREDIT_NOTE_IVA_RATES,
+  DEFAULT_CREDIT_NOTE_IVA_RATE,
+  CreditNoteIvaSummary,
+  splitCreditNoteIva,
+} from "../utils/creditNoteIva";
 
 export const PAYMENT_METHOD_OPTIONS = [
   { value: "TRANSFERENCIA", label: "Transferencia" },
@@ -53,6 +59,7 @@ const PaymentOrderFields = forwardRef(function PaymentOrderFields(
       cheque_number: "",
       cheque_bank: "",
       credit_note_number: "",
+      credit_note_iva_rate: DEFAULT_CREDIT_NOTE_IVA_RATE,
       bank: "",
     },
   });
@@ -60,6 +67,10 @@ const PaymentOrderFields = forwardRef(function PaymentOrderFields(
   const paymentMethod = watch("payment_method");
   const isCheque = paymentMethod === "CHEQUE";
   const isCreditNote = paymentMethod === "NOTA DE CREDITO";
+  const watchedAmount = watch("amount");
+  const creditNoteIvaRate = watch("credit_note_iva_rate");
+  // La NC con IVA discriminado solo aplica a la orden de pago de una factura.
+  const showsCreditNoteIva = isCreditNote && !isEgresoVariant;
   // En cheque el banco propio sale de la chequera (cheque_bank), no de este campo.
   const needsOwnBank = utils.paymentMethodUsesOwnBank(paymentMethod);
 
@@ -76,6 +87,7 @@ const PaymentOrderFields = forwardRef(function PaymentOrderFields(
       cheque_number: defaultChequeNumber || "",
       cheque_bank: defaultChequeBank || "",
       credit_note_number: defaultCreditNoteNumber || "",
+      credit_note_iva_rate: DEFAULT_CREDIT_NOTE_IVA_RATE,
       bank: defaultBank || "",
     });
   }, [
@@ -125,6 +137,13 @@ const PaymentOrderFields = forwardRef(function PaymentOrderFields(
           return { ok: false, message: "Ingrese la fecha de pago" };
         }
       }
+      if (
+        !isEgresoVariant &&
+        data.payment_method === "NOTA DE CREDITO" &&
+        !data.credit_note_number?.trim()
+      ) {
+        return { ok: false, message: "Ingresá el número de la nota de crédito" };
+      }
       if (utils.paymentMethodUsesOwnBank(data.payment_method) && !data.bank) {
         return { ok: false, message: "Indicá de qué banco sale el pago" };
       }
@@ -170,6 +189,15 @@ const PaymentOrderFields = forwardRef(function PaymentOrderFields(
         bank,
         ...chequeData,
         ...creditNoteData,
+        ...(data.payment_method === "NOTA DE CREDITO"
+          ? (() => {
+              const { net, iva } = splitCreditNoteIva(
+                data.amount,
+                data.credit_note_iva_rate
+              );
+              return { credit_note_net: net, credit_note_iva: iva };
+            })()
+          : {}),
       };
     },
     reset,
@@ -235,11 +263,38 @@ const PaymentOrderFields = forwardRef(function PaymentOrderFields(
             Nota de crédito
           </p>
           <Input
-            label="Número de nota de crédito (opcional)"
+            label={
+              showsCreditNoteIva
+                ? "Número de nota de crédito"
+                : "Número de nota de crédito (opcional)"
+            }
             type="text"
-            placeholder="Ej: A-0001-00000123"
+            placeholder="Ej: A0001-00000123"
             {...register("credit_note_number")}
           />
+          {showsCreditNoteIva && (
+            <>
+              <div>
+                <label className="text-xs font-sans text-gray-900 mb-2 block">
+                  Alícuota de IVA
+                </label>
+                <select
+                  className="w-full border border-gray-100 rounded px-2 h-12 text-sm focus:outline-none focus:border-slate-400"
+                  {...register("credit_note_iva_rate")}
+                >
+                  {CREDIT_NOTE_IVA_RATES.map((r) => (
+                    <option key={r.value} value={r.value}>
+                      {r.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <CreditNoteIvaSummary
+                total={watchedAmount}
+                rate={creditNoteIvaRate}
+              />
+            </>
+          )}
         </div>
       )}
 

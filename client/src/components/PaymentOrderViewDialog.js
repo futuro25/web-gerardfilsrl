@@ -92,6 +92,18 @@ export default function PaymentOrderViewDialog({
               value={order.credit_note_number}
             />
           )}
+          {isCreditNote && order.credit_note_net != null && (
+            <>
+              <Row
+                label="Neto gravado NC"
+                value={utils.formatAmount(order.credit_note_net)}
+              />
+              <Row
+                label="IVA NC"
+                value={utils.formatAmount(order.credit_note_iva)}
+              />
+            </>
+          )}
         </div>
 
         <div className="flex justify-end mt-6">

@@ -36,6 +36,30 @@ const PAYMENT_METHODS = new Set([
   "NOTA DE CREDITO",
 ]);
 
+/**
+ * Neto e IVA de una nota de crédito usada como forma de pago. Si no vienen,
+ * se asume IVA 21% sobre el total. Neto + IVA tiene que dar el total de la NC.
+ */
+function resolveCreditNoteIva(total, rawNet, rawIva) {
+  const hasNet = rawNet != null && rawNet !== "";
+  const hasIva = rawIva != null && rawIva !== "";
+  if (!hasNet && !hasIva) {
+    const net = roundMoney(total / 1.21);
+    return { net, iva: roundMoney(total - net) };
+  }
+  const iva = roundMoney(parseAmount(rawIva));
+  const net = hasNet ? roundMoney(parseAmount(rawNet)) : roundMoney(total - iva);
+  if (net < 0 || iva < 0) {
+    return { error: "El neto y el IVA de la nota de crédito no pueden ser negativos" };
+  }
+  if (Math.abs(net + iva - total) > 0.01) {
+    return {
+      error: "El neto más el IVA de la nota de crédito tiene que dar el monto total",
+    };
+  }
+  return { net, iva };
+}
+
 async function findPaycheckIdForOrder(order) {
   if (!order || order.payment_method !== "CHEQUE") return null;
   if (order.paycheck_id) return order.paycheck_id;
@@ -275,6 +299,8 @@ self.createPaymentOrder = async (req, res) => {
       cheque_bank,
       cheque_due_date,
       credit_note_number,
+      credit_note_net,
+      credit_note_iva,
       bank,
     } = req.body;
     const cheque_number =
@@ -326,6 +352,19 @@ self.createPaymentOrder = async (req, res) => {
     const payAmount = parseAmount(amount);
     if (!payAmount || payAmount <= 0) {
       return res.json({ error: "Monto inválido" });
+    }
+
+    const isCreditNote = payment_method === "NOTA DE CREDITO";
+    let creditNoteIva = null;
+    let creditNoteNet = null;
+    if (isCreditNote) {
+      if (!String(credit_note_number || "").trim()) {
+        return res.json({ error: "Ingresá el número de la nota de crédito" });
+      }
+      const split = resolveCreditNoteIva(payAmount, credit_note_net, credit_note_iva);
+      if (split.error) return res.json({ error: split.error });
+      creditNoteNet = split.net;
+      creditNoteIva = split.iva;
     }
 
     const existingOrders = await getActiveOrdersForInvoice(supplier_invoice_id);
@@ -481,10 +520,11 @@ self.createPaymentOrder = async (req, res) => {
         cheque_due_date: isCheque ? cheque_due_date : null,
         // Cheque emitido: el banco propio es el de la chequera.
         bank: isCheque ? normalizeBank(cheque_bank) : normalizeBank(bank),
-        credit_note_number:
-          payment_method === "NOTA DE CREDITO"
-            ? credit_note_number?.trim() || null
-            : null,
+        credit_note_number: isCreditNote
+          ? credit_note_number?.trim() || null
+          : null,
+        credit_note_net: isCreditNote ? creditNoteNet : null,
+        credit_note_iva: isCreditNote ? creditNoteIva : null,
         paycheck_id: isCheque ? paycheckId : null,
       })
       .select();

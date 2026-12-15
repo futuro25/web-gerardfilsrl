@@ -13,7 +13,12 @@ import {
 } from "../utils/retention";
 import { useSuppliersQuery, fetchSupplierCuitStatus } from "../apis/api.suppliers";
 import { useCreateRetentionPaymentMutation } from "../apis/api.retentioncertificates";
-import { querySuppliersKey, querySupplierCuitStatusKey } from "../apis/queryKeys";
+import { fetchPaymentOrdersByInvoice } from "../apis/api.paymentorders";
+import {
+  querySuppliersKey,
+  querySupplierCuitStatusKey,
+  queryPaymentOrdersByInvoiceKey,
+} from "../apis/queryKeys";
 import { getFiscalYearClose } from "./CuitStatus";
 
 function todayDateInput() {
@@ -64,6 +69,23 @@ export default function RetentionFormDialog({
     invoice?.supplier?.name ||
     "";
 
+  // Las notas de crédito aplicadas como pago achican la operación: la retención
+  // se calcula sobre el saldo de la factura después de descontarlas.
+  const invoiceIdForOrders = invoice?.supplier_invoice_id ?? invoice?.id ?? null;
+  const { data: ordersRes, isLoading: ordersLoading } = useQuery({
+    queryKey: queryPaymentOrdersByInvoiceKey(invoiceIdForOrders),
+    queryFn: () => fetchPaymentOrdersByInvoice(invoiceIdForOrders),
+    enabled: open && Boolean(invoiceIdForOrders),
+  });
+  const creditNoteTotal = useMemo(() => {
+    const orders = ordersRes?.data || [];
+    const sum = orders
+      .filter((o) => o.payment_method === "NOTA DE CREDITO")
+      .reduce((acc, o) => acc + (parseFloat(o.amount) || 0), 0);
+    return Math.round(sum * 100) / 100;
+  }, [ordersRes]);
+  const invoiceTotalAmount = parseFloat(invoice?.total ?? invoice?.amount) || 0;
+
   const [categoryCode, setCategoryCode] = useState("78");
   const [profitsCondition, setProfitsCondition] = useState("Inscripto");
   const [supplierCuit, setSupplierCuit] = useState("");
@@ -80,11 +102,20 @@ export default function RetentionFormDialog({
       supplier ? profitsConditionFromTaxRegime(supplier.tax_regime) : "Inscripto"
     );
     setSupplierCuit(supplier?.cuit || "");
-    setTotalAmount(String(invoice?.total ?? invoice?.amount ?? ""));
     setIssueDate(toDateInput(invoice?.date));
     setDueDate("");
     setErrorMsg("");
   }, [open, supplier, invoice]);
+
+  // El importe arranca en el saldo de la factura después de las NC aplicadas.
+  useEffect(() => {
+    if (!open || ordersLoading) return;
+    const base = Math.max(
+      0,
+      Math.round((invoiceTotalAmount - creditNoteTotal) * 100) / 100
+    );
+    setTotalAmount(base > 0 ? String(base) : "");
+  }, [open, ordersLoading, invoiceTotalAmount, creditNoteTotal]);
 
   // La fecha de la retención arranca en hoy solo al abrir el diálogo: si se
   // reiniciara junto con el resto, la carga tardía de proveedores pisaría la
@@ -266,13 +297,24 @@ export default function RetentionFormDialog({
         </div>
 
         <Input
-          label="Importe total de la factura"
+          label={
+            creditNoteTotal > 0
+              ? "Importe sujeto a retención (con IVA)"
+              : "Importe total de la factura"
+          }
           type="number"
           step="0.01"
           value={totalAmount}
           onChange={(e) => setTotalAmount(e.target.value)}
           placeholder="0.00"
         />
+        {creditNoteTotal > 0 && (
+          <p className="text-xs text-violet-700 bg-violet-50 border border-violet-200 rounded px-2 py-1.5 -mt-3">
+            Factura {utils.formatAmount(invoiceTotalAmount)} menos notas de
+            crédito aplicadas {utils.formatAmount(creditNoteTotal)}: la retención
+            se calcula sobre el saldo restante.
+          </p>
+        )}
 
         <div className="grid grid-cols-2 gap-3">
           <Input

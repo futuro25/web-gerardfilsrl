@@ -30,6 +30,12 @@ import {
 } from "../apis/queryKeys";
 import { retentionLookupParams, invoiceSupportsRetention } from "../utils/retentionInvoice";
 import { PAYMENT_METHOD_OPTIONS } from "./PaymentOrderFields";
+import {
+  CREDIT_NOTE_IVA_RATES,
+  DEFAULT_CREDIT_NOTE_IVA_RATE,
+  CreditNoteIvaSummary,
+  splitCreditNoteIva,
+} from "../utils/creditNoteIva";
 import { getCuitStatusInfo } from "./CuitStatus";
 
 const today = DateTime.now().toFormat("yyyy-MM-dd");
@@ -204,6 +210,7 @@ export default function PaymentOrderDialog({
       cheque_number: "",
       cheque_bank: "",
       credit_note_number: "",
+      credit_note_iva_rate: DEFAULT_CREDIT_NOTE_IVA_RATE,
       bank: "",
     },
   });
@@ -212,6 +219,7 @@ export default function PaymentOrderDialog({
   const amountValue = watch("amount");
   const isCheque = paymentMethod === "CHEQUE";
   const isCreditNote = paymentMethod === "NOTA DE CREDITO";
+  const creditNoteIvaRate = watch("credit_note_iva_rate");
   // Pagar de más está permitido: el excedente queda como saldo a favor del proveedor.
   const overpayAmount = Math.max(
     0,
@@ -240,6 +248,7 @@ export default function PaymentOrderDialog({
       cheque_number: "",
       cheque_bank: "",
       credit_note_number: "",
+      credit_note_iva_rate: DEFAULT_CREDIT_NOTE_IVA_RATE,
       bank: "",
     });
   }, [open, loading, itemKey, reset, suggestedPayAmount]);
@@ -279,6 +288,13 @@ export default function PaymentOrderDialog({
         data.payment_method === "NOTA DE CREDITO"
           ? {
               credit_note_number: data.credit_note_number?.trim() || null,
+              ...(() => {
+                const { net, iva } = splitCreditNoteIva(
+                  data.amount,
+                  data.credit_note_iva_rate
+                );
+                return { credit_note_net: net, credit_note_iva: iva };
+              })(),
             }
           : {};
 
@@ -555,11 +571,45 @@ export default function PaymentOrderDialog({
                   Nota de crédito
                 </p>
                 <Input
-                  label="Número de nota de crédito (opcional)"
+                  label="Número de nota de crédito"
                   type="text"
-                  placeholder="Ej: A-0001-00000123"
-                  {...register("credit_note_number")}
+                  placeholder="Ej: A0001-00000123"
+                  {...register("credit_note_number", {
+                    validate: (v) =>
+                      !isCreditNote ||
+                      Boolean(String(v || "").trim()) ||
+                      "Ingresá el número de la nota de crédito",
+                  })}
+                  intent={errors.credit_note_number ? "danger" : "default"}
+                  helperText={errors.credit_note_number?.message}
                 />
+                <div>
+                  <label className="text-xs font-sans text-gray-900 mb-2 block">
+                    Alícuota de IVA
+                  </label>
+                  <select
+                    className="w-full border border-gray-100 rounded px-2 h-12 text-sm focus:outline-none focus:border-slate-400"
+                    {...register("credit_note_iva_rate")}
+                  >
+                    {CREDIT_NOTE_IVA_RATES.map((r) => (
+                      <option key={r.value} value={r.value}>
+                        {r.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <CreditNoteIvaSummary total={amountValue} rate={creditNoteIvaRate} />
+                <p className="text-[11px] text-violet-700">
+                  El monto de abajo es el total de la nota de crédito (con IVA).
+                  Se informa en el Libro IVA Compras.
+                </p>
+                {retentionPayment && (
+                  <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded px-2 py-1.5">
+                    Esta factura ya tiene una retención registrada, calculada sin
+                    esta nota de crédito. Si corresponde, borrala y volvé a
+                    registrarla: se va a calcular sobre el saldo restante.
+                  </p>
+                )}
               </div>
             )}
 
