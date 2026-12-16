@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogTitle } from "./common/Dialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "./common/Tabs";
 import ConfirmDialog from "./common/ConfirmDialog";
 import MovementDocumentUpload from "./MovementDocumentUpload";
+import EmployeeAttendanceTab from "./EmployeeAttendanceTab";
 import * as utils from "../utils/utils";
 import {
   fetchEmployee,
@@ -242,6 +243,7 @@ const PERSONAL_DEFAULTS = {
   notes: "",
   termination_date: "",
   termination_reason: "",
+  attendance_pin: "",
 };
 
 function employeeToForm(employee) {
@@ -339,6 +341,19 @@ function PersonalDataTab({ employee, positions, onSaved, onDeleted }) {
         />
         {field("labor_agreement", "Convenio")}
         {field("category", "Categoría")}
+        <Input
+          label="PIN de fichaje"
+          type="text"
+          inputMode="numeric"
+          maxLength={4}
+          autoComplete="off"
+          placeholder="4 dígitos"
+          {...register("attendance_pin", {
+            validate: (v) => !v || /^\d{4}$/.test(v) || "Tiene que ser de 4 dígitos",
+          })}
+          intent={errors.attendance_pin ? "danger" : "default"}
+          helperText={errors.attendance_pin?.message || "Lo usa para fichar en /fichar"}
+        />
 
         <SectionTitle>Identificación</SectionTitle>
         {field("dni", "DNI", { inputMode: "numeric" })}
@@ -1464,6 +1479,9 @@ export default function EmployeeDetailDialog({
               <TabsTrigger value="notes" className={TAB_TRIGGER}>
                 Observaciones
               </TabsTrigger>
+              <TabsTrigger value="attendance" className={TAB_TRIGGER}>
+                Asistencia
+              </TabsTrigger>
             </TabsList>
             <div className="flex-1 overflow-y-auto px-6 py-4">
               <TabsContent value="record">
@@ -1487,6 +1505,9 @@ export default function EmployeeDetailDialog({
               </TabsContent>
               <TabsContent value="notes">
                 <NotesTab employeeId={employee.id} />
+              </TabsContent>
+              <TabsContent value="attendance">
+                <EmployeeAttendanceTab key={employee.id} employeeId={employee.id} />
               </TabsContent>
             </div>
           </Tabs>

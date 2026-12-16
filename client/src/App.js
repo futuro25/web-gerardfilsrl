@@ -48,6 +48,7 @@ import PurchaseInvoices from "./components/PurchaseInvoices";
 import Aportes from "./components/Aportes";
 import Veps from "./components/Veps";
 import Employees from "./components/Employees";
+import AttendanceKiosk from "./components/AttendanceKiosk";
 import _, { capitalize } from "lodash";
 import { useState } from "react";
 import usePresence from "./hooks/usePresence";
@@ -73,6 +74,11 @@ export default function App() {
   const inviteId = searchParams.get("inviteId") || null;
   const location = useLocation();
   const [open, setOpen] = useState(false); // Moved useState hook to top level
+
+  // Pantalla de fichaje: no depende de la sesión ni del layout del sistema.
+  if (location.pathname.replace(/\/$/, "") === "/fichar") {
+    return <AttendanceKiosk />;
+  }
 
   // Christian Mastronardi: acceso a todo excepto Control y Control 2.
   const blockedRoutes =

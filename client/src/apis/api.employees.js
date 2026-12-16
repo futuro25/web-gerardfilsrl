@@ -76,3 +76,25 @@ export const deleteEmployeeLeave = async ({ employeeId, id }) =>
 // Descarta un archivo subido que no llegó a quedar asociado a un registro.
 export const discardEmployeeUpload = async (key) =>
   parse(await send(`${BASE_URL}/upload/discard`, "POST", { key }), "Error al descartar el archivo");
+
+// Asistencia (fichajes)
+export const fetchEmployeeAttendance = async ({ employeeId, from, to }) =>
+  parse(
+    await send(`${BASE_URL}/${employeeId}/attendance?from=${from}&to=${to}`, "GET"),
+    "Error al cargar la asistencia"
+  );
+
+export const createEmployeeAttendance = async ({ employeeId, ...body }) =>
+  parse(await send(`${BASE_URL}/${employeeId}/attendance`, "POST", body), "Error al guardar el fichaje");
+
+export const deleteEmployeeAttendance = async ({ employeeId, id, reason }) =>
+  parse(
+    await send(`${BASE_URL}/${employeeId}/attendance/${id}`, "DELETE", { reason }),
+    "Error al anular el fichaje"
+  );
+
+export const fetchAttendanceReport = async ({ from, to }) =>
+  parse(
+    await send(`${BASE_URL}/attendance/report?from=${from}&to=${to}`, "GET"),
+    "Error al cargar el reporte de horas"
+  );

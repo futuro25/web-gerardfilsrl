@@ -33,6 +33,7 @@ const UploadController = require("../controllers/UploadController.js");
 const PresenceController = require("../controllers/PresenceController.js");
 const AuditLogController = require("../controllers/AuditLogController.js");
 const EmployeeController = require("../controllers/EmployeeController.js");
+const AttendanceController = require("../controllers/AttendanceController.js");
 
 // USERS
 router.get("/users", (req, res, next) =>
@@ -635,6 +636,8 @@ employeesRouter.use(EmployeeController.requireAdmin);
 employeesRouter.post("/upload", upload.single("file"), EmployeeController.uploadEmployeeFile);
 employeesRouter.get("/file-url", EmployeeController.getEmployeeFileUrl);
 employeesRouter.post("/upload/discard", EmployeeController.discardEmployeeUpload);
+// Antes de "/:id" para que "attendance" no se tome como un id.
+employeesRouter.get("/attendance/report", AttendanceController.getAttendanceReport);
 employeesRouter.get("/", EmployeeController.getEmployees);
 employeesRouter.post("/", EmployeeController.createEmployee);
 employeesRouter.get("/:id", EmployeeController.getEmployee);
@@ -649,7 +652,17 @@ employeesRouter.delete("/:id/notes/:noteId", EmployeeController.deleteEmployeeNo
 employeesRouter.get("/:id/leaves", EmployeeController.getEmployeeLeaves);
 employeesRouter.post("/:id/leaves", EmployeeController.createEmployeeLeave);
 employeesRouter.delete("/:id/leaves/:leaveId", EmployeeController.deleteEmployeeLeave);
+employeesRouter.get("/:id/attendance", AttendanceController.getEmployeeAttendance);
+employeesRouter.post("/:id/attendance", AttendanceController.createEmployeeAttendance);
+employeesRouter.delete("/:id/attendance/:punchId", AttendanceController.deleteEmployeeAttendance);
 router.use("/employees", employeesRouter);
+
+// FICHAJE (pantalla /fichar, sin login: se valida la clave del dispositivo)
+const attendanceKioskRouter = express.Router();
+attendanceKioskRouter.use(AttendanceController.requireKiosk);
+attendanceKioskRouter.get("/check", AttendanceController.checkKiosk);
+attendanceKioskRouter.post("/punch", AttendanceController.punch);
+router.use("/attendance/kiosk", attendanceKioskRouter);
 
 // CRON (Heroku Scheduler o llamada manual con CRON_SECRET)
 router.post("/cron/pending-movements-report", (req, res, next) =>

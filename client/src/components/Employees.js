@@ -11,6 +11,7 @@ import Button from "./common/Button";
 import FormActions from "./common/FormActions";
 import Spinner from "./common/Spinner";
 import { Dialog, DialogContent, DialogTitle } from "./common/Dialog";
+import AttendanceReport from "./AttendanceReport";
 import EmployeeDetailDialog, { Pill, expiryStatus, normalize, seniority } from "./EmployeeDetailDialog";
 import * as utils from "../utils/utils";
 import { fetchEmployees, createEmployee } from "../apis/api.employees";
@@ -20,6 +21,11 @@ const STATUS_FILTERS = [
   { value: "active", label: "Activos" },
   { value: "terminated", label: "De baja" },
   { value: "all", label: "Todos" },
+];
+
+const VIEWS = [
+  { value: "records", label: "Legajos" },
+  { value: "hours", label: "Horas" },
 ];
 
 const emptyForm = () => ({
@@ -105,6 +111,7 @@ export default function Employees() {
   const [statusFilter, setStatusFilter] = useState("active");
   const [positionFilter, setPositionFilter] = useState("");
   const [detail, setDetail] = useState(null);
+  const [view, setView] = useState("records"); // records | hours
 
   const [formOpen, setFormOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -179,14 +186,16 @@ export default function Employees() {
             <div>Empleados</div>
           </div>
           <div className="flex items-center gap-2 ml-auto">
-            <Button
-              variant="outlined"
-              size="sm"
-              onClick={() => exportToExcel(list)}
-              disabled={list.length === 0}
-            >
-              Exportar Excel
-            </Button>
+            {view === "records" && (
+              <Button
+                variant="outlined"
+                size="sm"
+                onClick={() => exportToExcel(list)}
+                disabled={list.length === 0}
+              >
+                Exportar Excel
+              </Button>
+            )}
             <Button variant="alternative" size="sm" onClick={openCreate}>
               Nuevo Empleado
             </Button>
@@ -195,6 +204,35 @@ export default function Employees() {
       </div>
 
       <div className="px-4 h-full overflow-auto pb-28">
+        <div className="flex gap-1 mt-4 border-b border-slate-200">
+          {VIEWS.map((v) => (
+            <button
+              key={v.value}
+              type="button"
+              onClick={() => setView(v.value)}
+              className={utils.cn(
+                "px-4 py-2 text-sm border-b-2 -mb-px",
+                view === v.value
+                  ? "border-blue-500 text-blue-600 font-semibold"
+                  : "border-transparent text-slate-500 hover:text-slate-700"
+              )}
+            >
+              {v.label}
+            </button>
+          ))}
+        </div>
+
+        {view === "hours" ? (
+          <div className="my-4">
+            <AttendanceReport
+              onOpenEmployee={(id) => {
+                const employee = all.find((e) => e.id === id);
+                if (employee) setDetail({ employee, tab: "attendance" });
+              }}
+            />
+          </div>
+        ) : (
+          <>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 my-4">
           <div className="bg-white border rounded-lg p-4 shadow-sm">
             <p className="text-xs text-gray-500 uppercase tracking-wide">Activos</p>
@@ -355,6 +393,8 @@ export default function Employees() {
               </table>
             </div>
           </div>
+        )}
+          </>
         )}
       </div>
 

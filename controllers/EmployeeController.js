@@ -34,6 +34,7 @@ const EMPLOYEE_FIELDS = [
   "pants_size",
   "shoe_size",
   "notes",
+  "attendance_pin",
 ];
 
 const DATE_FIELDS = ["hire_date", "termination_date", "birth_date"];
@@ -151,6 +152,14 @@ self.requireAdmin = async (req, res, next) => {
   }
 };
 
+// El PIN de fichaje es único entre empleados activos (índice único en la base).
+function pinConflict(error) {
+  if (error?.code === "23505" && String(error.message).includes("attendance_pin")) {
+    return httpError(409, "Ese PIN de fichaje ya lo tiene otro empleado");
+  }
+  return error;
+}
+
 function buildEmployeeRow(body) {
   const row = {};
   EMPLOYEE_FIELDS.forEach((field) => {
@@ -161,6 +170,9 @@ function buildEmployeeRow(body) {
   });
   if (row.cuil) row.cuil = row.cuil.replace(/\D/g, "") || null;
   if (row.dni) row.dni = row.dni.replace(/\D/g, "") || null;
+  if (row.attendance_pin && !/^\d{4}$/.test(row.attendance_pin)) {
+    throw httpError(400, "El PIN de fichaje tiene que ser de 4 dígitos");
+  }
   // Sin fecha de baja no tiene sentido guardar un motivo.
   if ("termination_date" in row && !row.termination_date) row.termination_reason = null;
   return row;
@@ -244,7 +256,7 @@ self.createEmployee = async (req, res) => {
       .insert(row)
       .select()
       .single();
-    if (error) throw error;
+    if (error) throw pinConflict(error);
     res.json(data);
   } catch (e) {
     return fail(res, e, "createEmployee");
@@ -270,7 +282,7 @@ self.updateEmployee = async (req, res) => {
       .is("deleted_at", null)
       .select()
       .maybeSingle();
-    if (error) throw error;
+    if (error) throw pinConflict(error);
     if (!data) throw httpError(404, "Empleado no encontrado");
     res.json(data);
   } catch (e) {
