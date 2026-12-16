@@ -1507,7 +1507,7 @@ export default function EmployeeDetailDialog({
                 <NotesTab employeeId={employee.id} />
               </TabsContent>
               <TabsContent value="attendance">
-                <EmployeeAttendanceTab key={employee.id} employeeId={employee.id} />
+                <EmployeeAttendanceTab key={employee.id} employeeId={employee.id} employee={employee} />
               </TabsContent>
             </div>
           </Tabs>

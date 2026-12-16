@@ -269,6 +269,8 @@ function rangeBounds(query) {
   }
   if (to.diff(from, "days").days > 366) throw httpError(400, "El período máximo es de un año");
   return {
+    fromDate: from.toFormat("yyyy-MM-dd"),
+    toDate: to.toFormat("yyyy-MM-dd"),
     start: from.startOf("day").minus({ days: 1 }).toUTC().toISO(),
     end: to.startOf("day").plus({ days: 2 }).toUTC().toISO(),
   };
@@ -297,10 +299,102 @@ async function assertEmployee(id) {
   if (!data) throw httpError(404, "Empleado no encontrado");
 }
 
+// Horarios (todos los vigentes: el cliente elige el que corresponde a cada día)
+// y licencias que se superponen con el período (no cuentan como ausencia).
+async function loadSchedulesAndLeaves({ employeeId, from, to }) {
+  let schedulesQuery = supabase
+    .from("employee_schedules")
+    .select("id, employee_id, valid_from, days, username, created_at")
+    .is("deleted_at", null)
+    .order("valid_from", { ascending: true });
+  let leavesQuery = supabase
+    .from("employee_leaves")
+    .select("id, employee_id, leave_type, start_date, end_date")
+    .is("deleted_at", null)
+    .lte("start_date", to)
+    .or(`end_date.is.null,end_date.gte.${from}`);
+  if (employeeId) {
+    schedulesQuery = schedulesQuery.eq("employee_id", employeeId);
+    leavesQuery = leavesQuery.eq("employee_id", employeeId);
+  }
+  const [{ data: schedules, error: e1 }, { data: leaves, error: e2 }] = await Promise.all([
+    schedulesQuery,
+    leavesQuery,
+  ]);
+  if (e1) throw e1;
+  if (e2) throw e2;
+  return { schedules: schedules || [], leaves: leaves || [] };
+}
+
+const isoDate = (value) => /^\d{4}-\d{2}-\d{2}$/.test(String(value || ""));
+const isoTime = (value) => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(value || ""));
+
+// Valida y normaliza { "1": { start, end } | null, ... "7": ... }.
+function cleanScheduleDays(days) {
+  if (!days || typeof days !== "object") throw httpError(400, "Horario inválido");
+  const clean = {};
+  let workingDays = 0;
+  for (let d = 1; d <= 7; d += 1) {
+    const day = days[d] ?? days[String(d)];
+    if (!day) {
+      clean[d] = null;
+      continue;
+    }
+    if (!isoTime(day.start) || !isoTime(day.end) || day.start === day.end) {
+      throw httpError(400, "Revisá las horas de entrada y salida");
+    }
+    clean[d] = { start: day.start, end: day.end };
+    workingDays += 1;
+  }
+  if (!workingDays) throw httpError(400, "Marcá al menos un día laborable");
+  return clean;
+}
+
+self.createEmployeeSchedule = async (req, res) => {
+  try {
+    await assertEmployee(req.params.id);
+    const validFrom = req.body?.valid_from;
+    if (!isoDate(validFrom)) throw httpError(400, "Indicá desde cuándo rige el horario");
+    const days = cleanScheduleDays(req.body?.days);
+    const { data, error } = await supabase
+      .from("employee_schedules")
+      .insert({ employee_id: req.params.id, valid_from: validFrom, days, ...currentUser(req) })
+      .select("id, employee_id, valid_from, days, username, created_at")
+      .single();
+    if (error) {
+      if (error.code === "23505") {
+        throw httpError(409, "Ya hay un horario que rige desde esa fecha. Eliminalo o elegí otra fecha");
+      }
+      throw error;
+    }
+    res.json(data);
+  } catch (e) {
+    return fail(res, e, "createEmployeeSchedule");
+  }
+};
+
+self.deleteEmployeeSchedule = async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from("employee_schedules")
+      .update({ deleted_at: new Date() })
+      .eq("id", req.params.scheduleId)
+      .eq("employee_id", req.params.id)
+      .is("deleted_at", null)
+      .select("id")
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) throw httpError(404, "Horario no encontrado");
+    res.json({ ok: true });
+  } catch (e) {
+    return fail(res, e, "deleteEmployeeSchedule");
+  }
+};
+
 // Fichajes de un empleado, incluidos los anulados (se muestran tachados).
 self.getEmployeeAttendance = async (req, res) => {
   try {
-    const { start, end } = rangeBounds(req.query);
+    const { start, end, fromDate, toDate } = rangeBounds(req.query);
     await assertEmployee(req.params.id);
     const data = await fetchAll(() =>
       supabase
@@ -312,7 +406,12 @@ self.getEmployeeAttendance = async (req, res) => {
         .order("punched_at", { ascending: true })
         .order("id", { ascending: true })
     );
-    res.json({ data });
+    const extra = await loadSchedulesAndLeaves({
+      employeeId: req.params.id,
+      from: fromDate,
+      to: toDate,
+    });
+    res.json({ data, ...extra });
   } catch (e) {
     return fail(res, e, "getEmployeeAttendance");
   }
@@ -381,7 +480,7 @@ self.deleteEmployeeAttendance = async (req, res) => {
 // que la solapa Asistencia (client/src/utils/attendance.js).
 self.getAttendanceReport = async (req, res) => {
   try {
-    const { start, end } = rangeBounds(req.query);
+    const { start, end, fromDate, toDate } = rangeBounds(req.query);
     const [{ data: employees, error }, punches] = await Promise.all([
       supabase
         .from("employees")
@@ -401,7 +500,8 @@ self.getAttendanceReport = async (req, res) => {
       ),
     ]);
     if (error) throw error;
-    res.json({ employees: employees || [], punches });
+    const extra = await loadSchedulesAndLeaves({ from: fromDate, to: toDate });
+    res.json({ employees: employees || [], punches, ...extra });
   } catch (e) {
     return fail(res, e, "getAttendanceReport");
   }

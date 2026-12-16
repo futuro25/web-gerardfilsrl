@@ -14,6 +14,9 @@ import {
   monthRange,
   shiftMonth,
   shiftNotes,
+  buildDays,
+  dayNotes,
+  summarizeDays,
   shiftsInRange,
   summarize,
 } from "../utils/attendance";
@@ -65,6 +68,13 @@ function exportToExcel(rows, { from, to }) {
     "Sin ingreso",
     "Egresos declarados",
     "Corregidos",
+    "Horas extra (h:mm)",
+    "Horas extra (decimal)",
+    "Llegadas tarde",
+    "Minutos tarde",
+    "Salidas anticipadas",
+    "Ausencias",
+    "Días de licencia",
   ];
   const summarySheet = XLSX.utils.aoa_to_sheet([
     summaryHeaders,
@@ -79,6 +89,13 @@ function exportToExcel(rows, { from, to }) {
       s.missingIn,
       s.declared,
       s.manual,
+      formatMinutes(s.extraMinutes),
+      hoursDecimal(s.extraMinutes),
+      s.late,
+      s.lateMinutes,
+      s.early,
+      s.absences,
+      s.leaveDays,
     ]),
   ]);
   styleHeader(summarySheet, summaryHeaders);
@@ -90,31 +107,54 @@ function exportToExcel(rows, { from, to }) {
     "Apellido",
     "Nombre",
     "Día",
+    "Horario",
     "Ingreso",
     "Egreso",
     "Horas (h:mm)",
     "Horas (decimal)",
+    "Extra (h:mm)",
     "Observaciones",
   ];
   const detailRows = [];
-  rows.forEach(({ employee: e, shifts }) =>
-    shifts.forEach((s) =>
-      detailRows.push([
-        e.last_name,
-        e.first_name,
-        utils.formatDate(s.day),
-        s.in ? formatHour(s.in.punched_at) : "",
-        s.out ? formatHour(s.out.punched_at) : "",
-        s.minutes != null ? formatMinutes(s.minutes) : "",
-        s.minutes != null ? hoursDecimal(s.minutes) : "",
-        shiftNotes(s).join("; "),
-      ]),
-    ),
+  rows.forEach(({ employee: e, days }) =>
+    days.forEach((d) => {
+      const horario = d.plan ? `${d.plan.start} a ${d.plan.end}` : "";
+      if (!d.shifts.length) {
+        detailRows.push([
+          e.last_name,
+          e.first_name,
+          utils.formatDate(d.day),
+          horario,
+          "",
+          "",
+          "",
+          "",
+          "",
+          dayNotes(d).join("; "),
+        ]);
+        return;
+      }
+      d.shifts.forEach((s, i) => {
+        const last = i === d.shifts.length - 1;
+        detailRows.push([
+          e.last_name,
+          e.first_name,
+          utils.formatDate(d.day),
+          horario,
+          s.in ? formatHour(s.in.punched_at) : "",
+          s.out ? formatHour(s.out.punched_at) : "",
+          s.minutes != null ? formatMinutes(s.minutes) : "",
+          s.minutes != null ? hoursDecimal(s.minutes) : "",
+          last && d.extraMinutes ? formatMinutes(d.extraMinutes) : "",
+          [...(i === 0 ? dayNotes(d) : []), ...shiftNotes(s)].join("; "),
+        ]);
+      });
+    }),
   );
   const detailSheet = XLSX.utils.aoa_to_sheet([detailHeaders, ...detailRows]);
   styleHeader(detailSheet, detailHeaders);
   detailSheet["!cols"] = detailHeaders.map((h, i) => ({
-    wch: i === 7 ? 40 : Math.max(12, h.length + 2),
+    wch: i === detailHeaders.length - 1 ? 45 : Math.max(12, h.length + 2),
   }));
 
   const workbook = XLSX.utils.book_new();
@@ -136,10 +176,16 @@ export default function AttendanceReport({ onOpenEmployee }) {
 
   const rows = useMemo(() => {
     if (!data) return [];
-    const byEmployee = {};
-    data.punches.forEach((p) => {
-      (byEmployee[p.employee_id] = byEmployee[p.employee_id] || []).push(p);
-    });
+    const group = (list) => {
+      const out = {};
+      (list || []).forEach((item) => {
+        (out[item.employee_id] = out[item.employee_id] || []).push(item);
+      });
+      return out;
+    };
+    const byEmployee = group(data.punches);
+    const schedulesByEmployee = group(data.schedules);
+    const leavesByEmployee = group(data.leaves);
     return data.employees
       .map((employee) => {
         const shifts = shiftsInRange(
@@ -147,7 +193,20 @@ export default function AttendanceReport({ onOpenEmployee }) {
           from,
           to,
         );
-        return { employee, shifts, summary: summarize(shifts) };
+        const days = buildDays({
+          shifts,
+          schedules: schedulesByEmployee[employee.id] || [],
+          leaves: leavesByEmployee[employee.id] || [],
+          from,
+          to,
+          employee,
+        });
+        return {
+          employee,
+          shifts,
+          days,
+          summary: { ...summarize(shifts), ...summarizeDays(days) },
+        };
       })
       .filter(({ employee: e, shifts }) => {
         // Se muestran los que estuvieron empleados en el período o ficharon en él.
@@ -162,7 +221,10 @@ export default function AttendanceReport({ onOpenEmployee }) {
     ? rows.filter((r) => r.summary.pending > 0)
     : rows;
   const totals = useMemo(
-    () => summarize(rows.flatMap((r) => r.shifts)),
+    () => ({
+      ...summarize(rows.flatMap((r) => r.shifts)),
+      ...summarizeDays(rows.flatMap((r) => r.days)),
+    }),
     [rows],
   );
   const isCurrentMonth = month === currentMonth();
@@ -227,11 +289,18 @@ export default function AttendanceReport({ onOpenEmployee }) {
         las jornadas con ingreso y egreso.
       </p>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
         <Card label="Horas trabajadas" value={formatMinutes(totals.minutes)} />
+        <Card label="Horas extra" value={formatMinutes(totals.extraMinutes)} />
         <Card
-          label="Empleados con fichajes"
-          value={rows.filter((r) => r.shifts.length).length}
+          label="Llegadas tarde"
+          value={totals.late}
+          className={totals.late > 0 ? "text-amber-600" : undefined}
+        />
+        <Card
+          label="Ausencias"
+          value={totals.absences}
+          className={totals.absences > 0 ? "text-red-600" : undefined}
         />
         <Card
           label="Pendientes a revisar"
@@ -264,6 +333,15 @@ export default function AttendanceReport({ onOpenEmployee }) {
                   <th className="p-3 font-medium text-slate-600 text-right w-24">
                     Horas
                   </th>
+                  <th className="p-3 font-medium text-slate-600 text-right w-24">
+                    Extra
+                  </th>
+                  <th className="p-3 font-medium text-slate-600 text-right w-20">
+                    Tarde
+                  </th>
+                  <th className="p-3 font-medium text-slate-600 text-right w-24">
+                    Ausencias
+                  </th>
                   <th className="p-3 font-medium text-slate-600">
                     Pendientes a revisar
                   </th>
@@ -272,7 +350,7 @@ export default function AttendanceReport({ onOpenEmployee }) {
               <tbody>
                 {visible.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="p-6 text-center text-slate-500">
+                    <td colSpan={8} className="p-6 text-center text-slate-500">
                       {onlyPending
                         ? "No hay pendientes en el período"
                         : "No hay empleados en el período"}
@@ -296,6 +374,26 @@ export default function AttendanceReport({ onOpenEmployee }) {
                       </td>
                       <td className="p-3 text-right tabular-nums font-semibold text-slate-900">
                         {formatMinutes(s.minutes)}
+                      </td>
+                      <td className="p-3 text-right tabular-nums text-emerald-700">
+                        {s.extraMinutes ? formatMinutes(s.extraMinutes) : "—"}
+                      </td>
+                      <td
+                        className={utils.cn(
+                          "p-3 text-right tabular-nums",
+                          s.late ? "text-amber-700 font-medium" : "text-slate-400",
+                        )}
+                        title={s.late ? `${s.lateMinutes} min en total` : undefined}
+                      >
+                        {s.late || "—"}
+                      </td>
+                      <td
+                        className={utils.cn(
+                          "p-3 text-right tabular-nums",
+                          s.absences ? "text-red-600 font-medium" : "text-slate-400",
+                        )}
+                      >
+                        {s.absences || "—"}
                       </td>
                       <td className="p-3">
                         <div className="flex flex-wrap gap-1">

@@ -20,6 +20,12 @@ export function formatMinutes(minutes) {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
 }
 
+// 25 -> "25 min", 75 -> "1:15 h"
+export function formatDuration(minutes) {
+  const total = Math.max(0, Math.round(minutes || 0));
+  return total < 60 ? `${total} min` : `${formatMinutes(total)} h`;
+}
+
 export function monthRange(month) {
   const start = DateTime.fromFormat(month, "yyyy-MM", { zone: ATTENDANCE_TZ });
   return {
@@ -134,5 +140,184 @@ export function shiftNotes(shift) {
   if (shift.status === "in_progress") notes.push("En curso");
   if (shift.declared) notes.push("Egreso declarado por el empleado");
   if (shift.manual) notes.push("Corregido manualmente");
+  return notes;
+}
+
+// ---------------------------------------------------------------------------
+// Horario: llegadas tarde, salidas anticipadas, horas extra y ausencias.
+// ---------------------------------------------------------------------------
+
+// Minutos de tolerancia: llegar hasta 10 min tarde, irse hasta 10 min antes o
+// quedarse hasta 10 min después de la salida no se cuenta.
+export const TOLERANCE_MINUTES = 10;
+
+export const WEEKDAYS = [
+  { value: 1, short: "Lun", label: "Lunes" },
+  { value: 2, short: "Mar", label: "Martes" },
+  { value: 3, short: "Mié", label: "Miércoles" },
+  { value: 4, short: "Jue", label: "Jueves" },
+  { value: 5, short: "Vie", label: "Viernes" },
+  { value: 6, short: "Sáb", label: "Sábado" },
+  { value: 7, short: "Dom", label: "Domingo" },
+];
+
+// Horario vigente un día: el último con valid_from <= día.
+export function scheduleFor(schedules, day) {
+  let current = null;
+  (schedules || []).forEach((s) => {
+    if (s.valid_from <= day && (!current || s.valid_from > current.valid_from)) current = s;
+  });
+  return current;
+}
+
+// Horario de ese día puntual ({ start, end } o null si no es laborable).
+export function planFor(schedules, day) {
+  const schedule = scheduleFor(schedules, day);
+  if (!schedule) return null;
+  const weekday = DateTime.fromISO(day).weekday;
+  const plan = schedule.days?.[weekday] ?? schedule.days?.[String(weekday)];
+  return plan ? { ...plan, schedule } : null;
+}
+
+// "Lun a Vie 8:00 a 17:00 · Sáb 8:00 a 12:00"
+export function describeSchedule(schedule) {
+  if (!schedule) return "";
+  const groups = [];
+  WEEKDAYS.forEach((w) => {
+    const d = schedule.days?.[w.value] ?? schedule.days?.[String(w.value)];
+    if (!d) return;
+    const key = `${d.start}-${d.end}`;
+    const last = groups[groups.length - 1];
+    if (last && last.key === key && last.to === w.value - 1) {
+      last.to = w.value;
+    } else {
+      groups.push({ key, from: w.value, to: w.value, start: d.start, end: d.end });
+    }
+  });
+  const short = (n) => WEEKDAYS[n - 1].short;
+  return groups
+    .map((g) => {
+      const days =
+        g.from === g.to ? short(g.from) : g.to - g.from === 1
+          ? `${short(g.from)} y ${short(g.to)}`
+          : `${short(g.from)} a ${short(g.to)}`;
+      return `${days} ${g.start} a ${g.end}`;
+    })
+    .join(" · ");
+}
+
+const LEAVE_LABELS = {
+  enfermedad: "Enfermedad",
+  accidente: "Accidente",
+  vacaciones: "Vacaciones",
+  estudio: "Examen / estudio",
+  familiar: "Familiar",
+  sin_goce: "Sin goce de sueldo",
+  otra: "Licencia",
+};
+
+function leaveFor(leaves, day) {
+  return (leaves || []).find(
+    (l) => l.start_date.slice(0, 10) <= day && (!l.end_date || l.end_date.slice(0, 10) >= day)
+  );
+}
+
+const at = (day, time) =>
+  DateTime.fromISO(`${day}T${time}`, { zone: ATTENDANCE_TZ });
+
+/**
+ * Días del período con su análisis. Solo se listan los días con fichajes,
+ * los laborables sin fichar (ausencia o licencia) y nada más.
+ * Cada día: { day, shifts, plan, leave, absent, minutes, lateMinutes,
+ *             earlyMinutes, extraMinutes }
+ * - Ausencia: día laborable, ya pasado, sin fichajes ni licencia, con un
+ *   horario vigente (no se cuentan días anteriores a cargar el horario) y
+ *   dentro de la relación laboral (entre el alta y la baja).
+ */
+export function buildDays({ shifts, schedules, leaves, from, to, employee, now = DateTime.now() }) {
+  const today = now.setZone(ATTENDANCE_TZ).toFormat("yyyy-MM-dd");
+  const hire = employee?.hire_date ? employee.hire_date.slice(0, 10) : null;
+  const termination = employee?.termination_date ? employee.termination_date.slice(0, 10) : null;
+
+  const shiftsByDay = {};
+  shifts.forEach((s) => {
+    (shiftsByDay[s.day] = shiftsByDay[s.day] || []).push(s);
+  });
+
+  const days = [];
+  for (
+    let d = DateTime.fromISO(from);
+    d.toFormat("yyyy-MM-dd") <= to;
+    d = d.plus({ days: 1 })
+  ) {
+    const day = d.toFormat("yyyy-MM-dd");
+    const dayShifts = shiftsByDay[day] || [];
+    const plan = planFor(schedules, day);
+    const employed = (!hire || day >= hire) && (!termination || day <= termination);
+    const leave = plan && employed ? leaveFor(leaves, day) : null;
+
+    if (!dayShifts.length && !(plan && employed && day < today)) continue;
+
+    const info = {
+      day,
+      shifts: dayShifts,
+      plan,
+      leave: leave ? LEAVE_LABELS[leave.leave_type] || "Licencia" : null,
+      absent: !dayShifts.length && !leave,
+      minutes: dayShifts.reduce((sum, s) => sum + (s.minutes || 0), 0),
+      lateMinutes: 0,
+      earlyMinutes: 0,
+      extraMinutes: 0,
+    };
+
+    if (dayShifts.length && plan) {
+      const start = at(day, plan.start);
+      let end = at(day, plan.end);
+      if (end <= start) end = end.plus({ days: 1 }); // turno nocturno
+
+      const firstIn = dayShifts.find((s) => s.in)?.in;
+      if (firstIn) {
+        const late = toLocal(firstIn.punched_at).diff(start, "minutes").minutes;
+        if (late > TOLERANCE_MINUTES) info.lateMinutes = Math.round(late);
+      }
+      const lastOut = [...dayShifts].reverse().find((s) => s.out)?.out;
+      if (lastOut) {
+        const diff = toLocal(lastOut.punched_at).diff(end, "minutes").minutes;
+        if (diff < -TOLERANCE_MINUTES) info.earlyMinutes = Math.round(-diff);
+        if (diff > TOLERANCE_MINUTES) info.extraMinutes = Math.round(diff);
+      }
+    } else if (dayShifts.length && !plan && scheduleFor(schedules, day)) {
+      // Día no laborable según su horario: todo lo trabajado es extra.
+      info.extraMinutes = Math.round(info.minutes);
+    }
+    days.push(info);
+  }
+  return days;
+}
+
+export function summarizeDays(days) {
+  const summary = { late: 0, lateMinutes: 0, early: 0, extraMinutes: 0, absences: 0, leaveDays: 0 };
+  days.forEach((d) => {
+    if (d.lateMinutes) {
+      summary.late += 1;
+      summary.lateMinutes += d.lateMinutes;
+    }
+    if (d.earlyMinutes) summary.early += 1;
+    summary.extraMinutes += d.extraMinutes;
+    if (d.absent) summary.absences += 1;
+    if (d.leave && !d.shifts.length) summary.leaveDays += 1;
+  });
+  return summary;
+}
+
+// Observaciones de un día según el horario (para la tabla y el Excel).
+export function dayNotes(day) {
+  const notes = [];
+  if (day.absent) notes.push("Ausente");
+  if (day.leave && !day.shifts.length) notes.push(`Licencia: ${day.leave}`);
+  if (day.lateMinutes) notes.push(`Llegó ${formatDuration(day.lateMinutes)} tarde`);
+  if (day.earlyMinutes) notes.push(`Se fue ${formatDuration(day.earlyMinutes)} antes`);
+  if (day.extraMinutes) notes.push(`${formatDuration(day.extraMinutes)} extra`);
+  if (day.shifts.length && !day.plan && day.extraMinutes) notes.push("Día no laborable");
   return notes;
 }

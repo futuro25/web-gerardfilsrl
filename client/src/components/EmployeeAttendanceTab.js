@@ -8,8 +8,10 @@ import ConfirmDialog from "./common/ConfirmDialog";
 import * as utils from "../utils/utils";
 import {
   ATTENDANCE_TZ,
+  buildDays,
   buildShifts,
   currentMonth,
+  dayNotes,
   formatHour,
   formatMinutes,
   monthLabel,
@@ -18,6 +20,7 @@ import {
   shiftNotes,
   shiftsInRange,
   summarize,
+  summarizeDays,
   toLocal,
 } from "../utils/attendance";
 import {
@@ -25,6 +28,7 @@ import {
   deleteEmployeeAttendance,
   fetchEmployeeAttendance,
 } from "../apis/api.employees";
+import ScheduleSection from "./EmployeeScheduleSection";
 import { queryEmployeeAttendanceKey } from "../apis/queryKeys";
 
 // Solapa Asistencia del legajo: jornadas del mes, correcciones manuales y
@@ -52,7 +56,7 @@ function dayLabel(day) {
 
 const nowLocal = () => DateTime.now().setZone(ATTENDANCE_TZ);
 
-export default function EmployeeAttendanceTab({ employeeId }) {
+export default function EmployeeAttendanceTab({ employeeId, employee }) {
   const queryClient = useQueryClient();
   const [month, setMonth] = useState(currentMonth);
   const [form, setForm] = useState(null); // valores iniciales del formulario de carga
@@ -78,6 +82,13 @@ export default function EmployeeAttendanceTab({ employeeId }) {
     [punches, from, to],
   );
   const summary = useMemo(() => summarize(shifts), [shifts]);
+  const schedules = useMemo(() => res?.schedules || [], [res]);
+  const days = useMemo(
+    () =>
+      buildDays({ shifts, schedules, leaves: res?.leaves || [], from, to, employee }),
+    [shifts, schedules, res, from, to, employee],
+  );
+  const daySummary = useMemo(() => summarizeDays(days), [days]);
   const annulled = useMemo(
     () =>
       punches.filter((p) => {
@@ -124,6 +135,14 @@ export default function EmployeeAttendanceTab({ employeeId }) {
 
   return (
     <div className="flex flex-col gap-4">
+      {!isLoading && !isError && (
+        <ScheduleSection
+          employeeId={employeeId}
+          schedules={schedules}
+          onSaved={invalidate}
+        />
+      )}
+
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1">
           <button
@@ -154,12 +173,22 @@ export default function EmployeeAttendanceTab({ employeeId }) {
         )}
       </div>
 
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        <SummaryCard label="Horas trabajadas" value={formatMinutes(summary.minutes)} />
         <SummaryCard
-          label="Horas trabajadas"
-          value={formatMinutes(summary.minutes)}
+          label="Horas extra"
+          value={formatMinutes(daySummary.extraMinutes)}
         />
-        <SummaryCard label="Días trabajados" value={summary.days} />
+        <SummaryCard
+          label="Llegadas tarde"
+          value={daySummary.late}
+          tone={daySummary.late > 0 ? "warn" : undefined}
+        />
+        <SummaryCard
+          label="Ausencias"
+          value={daySummary.absences}
+          tone={daySummary.absences > 0 ? "bad" : undefined}
+        />
         <SummaryCard
           label="Pendientes a revisar"
           value={summary.pending}
@@ -187,7 +216,7 @@ export default function EmployeeAttendanceTab({ employeeId }) {
         <p className="text-sm text-red-600 text-center py-6">
           {error?.message}
         </p>
-      ) : shifts.length === 0 ? (
+      ) : days.length === 0 ? (
         <p className="text-sm text-slate-500 text-center py-6">
           No hay fichajes en {monthLabel(month).toLowerCase()}.
         </p>
@@ -200,80 +229,121 @@ export default function EmployeeAttendanceTab({ employeeId }) {
                 <th className="px-3 py-2 font-medium">Ingreso</th>
                 <th className="px-3 py-2 font-medium">Egreso</th>
                 <th className="px-3 py-2 font-medium text-right">Horas</th>
+                <th className="px-3 py-2 font-medium text-right">Extra</th>
                 <th className="px-3 py-2 font-medium">Observaciones</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {shifts.map((s, i) => {
-                const notes = shiftNotes(s).filter(
-                  (n) => !["Sin egreso", "Sin ingreso", "En curso"].includes(n),
-                );
-                const sameDayAsPrev = i > 0 && shifts[i - 1].day === s.day;
-                return (
-                  <tr key={(s.in || s.out).id} className="align-middle">
+              {days.map((d) =>
+                d.shifts.length === 0 ? (
+                  <tr key={d.day} className={d.absent ? "bg-red-50/40" : ""}>
                     <td className="px-3 py-2 whitespace-nowrap text-slate-700">
-                      {sameDayAsPrev ? "" : dayLabel(s.day)}
+                      {dayLabel(d.day)}
                     </td>
-                    <td className="px-3 py-2">
-                      {s.in ? (
-                        <PunchCell punch={s.in} onAnnul={openAnnul} />
-                      ) : (
-                        <MissingCell
-                          onLoad={() =>
-                            openForm({
-                              type: "in",
-                              date: toLocal(s.out.punched_at).toFormat(
-                                "yyyy-MM-dd",
-                              ),
-                            })
-                          }
-                        />
-                      )}
-                    </td>
-                    <td className="px-3 py-2">
-                      {s.out ? (
-                        <PunchCell punch={s.out} onAnnul={openAnnul} />
-                      ) : s.status === "in_progress" ? (
-                        <span
-                          className={pill(
-                            "border-sky-200 bg-sky-50 text-sky-700",
-                          )}
-                        >
-                          En curso
+                    <td className="px-3 py-2" colSpan={2}>
+                      {d.absent ? (
+                        <span className="inline-flex items-center gap-2">
+                          <span className={pill("border-red-200 bg-red-50 text-red-700")}>
+                            Ausente
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => openForm({ type: "in", date: d.day })}
+                            className="text-xs font-medium text-blue-600 hover:underline"
+                          >
+                            Cargar fichaje
+                          </button>
                         </span>
                       ) : (
-                        <MissingCell
-                          onLoad={() =>
-                            openForm({
-                              type: "out",
-                              date: toLocal(s.in.punched_at).toFormat(
-                                "yyyy-MM-dd",
-                              ),
-                            })
-                          }
-                        />
+                        <span className={pill("border-slate-200 bg-slate-50 text-slate-600")}>
+                          Licencia: {d.leave}
+                        </span>
                       )}
                     </td>
-                    <td className="px-3 py-2 text-right tabular-nums font-medium text-slate-800">
-                      {s.minutes != null ? formatMinutes(s.minutes) : "—"}
-                    </td>
+                    <td className="px-3 py-2 text-right text-slate-400">—</td>
+                    <td className="px-3 py-2" />
                     <td className="px-3 py-2 text-xs text-slate-500">
-                      {notes.join(" · ")}
+                      {d.plan ? `Horario ${d.plan.start} a ${d.plan.end}` : ""}
                     </td>
                   </tr>
-                );
-              })}
+                ) : (
+                  d.shifts.map((s, i) => {
+                    const notes = [
+                      ...(i === 0 ? dayNotes(d).filter((n) => !n.endsWith("extra")) : []),
+                      ...shiftNotes(s).filter(
+                        (n) => !["Sin egreso", "Sin ingreso", "En curso"].includes(n),
+                      ),
+                    ];
+                    return (
+                      <tr key={(s.in || s.out).id} className="align-middle">
+                        <td className="px-3 py-2 whitespace-nowrap text-slate-700">
+                          {i === 0 ? dayLabel(d.day) : ""}
+                        </td>
+                        <td className="px-3 py-2">
+                          {s.in ? (
+                            <PunchCell
+                              punch={s.in}
+                              onAnnul={openAnnul}
+                              warn={i === 0 && d.lateMinutes > 0}
+                            />
+                          ) : (
+                            <MissingCell
+                              onLoad={() =>
+                                openForm({
+                                  type: "in",
+                                  date: toLocal(s.out.punched_at).toFormat("yyyy-MM-dd"),
+                                })
+                              }
+                            />
+                          )}
+                        </td>
+                        <td className="px-3 py-2">
+                          {s.out ? (
+                            <PunchCell
+                              punch={s.out}
+                              onAnnul={openAnnul}
+                              warn={i === d.shifts.length - 1 && d.earlyMinutes > 0}
+                            />
+                          ) : s.status === "in_progress" ? (
+                            <span className={pill("border-sky-200 bg-sky-50 text-sky-700")}>
+                              En curso
+                            </span>
+                          ) : (
+                            <MissingCell
+                              onLoad={() =>
+                                openForm({
+                                  type: "out",
+                                  date: toLocal(s.in.punched_at).toFormat("yyyy-MM-dd"),
+                                })
+                              }
+                            />
+                          )}
+                        </td>
+                        <td className="px-3 py-2 text-right tabular-nums font-medium text-slate-800">
+                          {s.minutes != null ? formatMinutes(s.minutes) : "—"}
+                        </td>
+                        <td className="px-3 py-2 text-right tabular-nums text-emerald-700">
+                          {i === d.shifts.length - 1 && d.extraMinutes
+                            ? formatMinutes(d.extraMinutes)
+                            : ""}
+                        </td>
+                        <td className="px-3 py-2 text-xs text-slate-500">{notes.join(" · ")}</td>
+                      </tr>
+                    );
+                  })
+                ),
+              )}
             </tbody>
             <tfoot>
               <tr className="border-t border-slate-200 bg-slate-50">
-                <td
-                  className="px-3 py-2 text-xs font-semibold text-slate-600"
-                  colSpan={3}
-                >
+                <td className="px-3 py-2 text-xs font-semibold text-slate-600" colSpan={3}>
                   Total del mes
                 </td>
                 <td className="px-3 py-2 text-right tabular-nums font-bold text-slate-900">
                   {formatMinutes(summary.minutes)}
+                </td>
+                <td className="px-3 py-2 text-right tabular-nums font-bold text-emerald-700">
+                  {daySummary.extraMinutes ? formatMinutes(daySummary.extraMinutes) : ""}
                 </td>
                 <td />
               </tr>
@@ -359,7 +429,9 @@ function SummaryCard({ label, value, tone }) {
           "text-lg font-bold mt-0.5 tabular-nums",
           tone === "warn"
             ? "text-amber-600"
-            : tone === "ok"
+            : tone === "bad"
+              ? "text-red-600"
+              : tone === "ok"
               ? "text-green-600"
               : "text-slate-800",
         )}
@@ -370,7 +442,8 @@ function SummaryCard({ label, value, tone }) {
   );
 }
 
-function PunchCell({ punch, onAnnul }) {
+// warn: la hora está fuera del horario (llegó tarde o se fue antes).
+function PunchCell({ punch, onAnnul, warn }) {
   const source = SOURCE_LABEL[punch.source];
   const detail =
     punch.source === "manual"
@@ -380,7 +453,12 @@ function PunchCell({ punch, onAnnul }) {
         : null;
   return (
     <span className="group inline-flex items-center gap-1.5">
-      <span className="tabular-nums text-slate-800">
+      <span
+        className={utils.cn(
+          "tabular-nums",
+          warn ? "text-amber-700 font-semibold" : "text-slate-800",
+        )}
+      >
         {formatHour(punch.punched_at)}
       </span>
       {source && (

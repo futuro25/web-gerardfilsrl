@@ -98,3 +98,10 @@ export const fetchAttendanceReport = async ({ from, to }) =>
     await send(`${BASE_URL}/attendance/report?from=${from}&to=${to}`, "GET"),
     "Error al cargar el reporte de horas"
   );
+
+// Horarios
+export const createEmployeeSchedule = async ({ employeeId, ...body }) =>
+  parse(await send(`${BASE_URL}/${employeeId}/schedules`, "POST", body), "Error al guardar el horario");
+
+export const deleteEmployeeSchedule = async ({ employeeId, id }) =>
+  parse(await send(`${BASE_URL}/${employeeId}/schedules/${id}`, "DELETE"), "Error al eliminar el horario");

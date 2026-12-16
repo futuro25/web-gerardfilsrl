@@ -655,6 +655,8 @@ employeesRouter.delete("/:id/leaves/:leaveId", EmployeeController.deleteEmployee
 employeesRouter.get("/:id/attendance", AttendanceController.getEmployeeAttendance);
 employeesRouter.post("/:id/attendance", AttendanceController.createEmployeeAttendance);
 employeesRouter.delete("/:id/attendance/:punchId", AttendanceController.deleteEmployeeAttendance);
+employeesRouter.post("/:id/schedules", AttendanceController.createEmployeeSchedule);
+employeesRouter.delete("/:id/schedules/:scheduleId", AttendanceController.deleteEmployeeSchedule);
 router.use("/employees", employeesRouter);
 
 // FICHAJE (pantalla /fichar, sin login: se valida la clave del dispositivo)
