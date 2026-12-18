@@ -1,0 +1,1046 @@
+{
+ "bank": "GALICIA",
+ "account": "CC 0008071-8 057-3",
+ "period_from": "2026-11-11",
+ "period_to": "2026-12-04",
+ "open": 23934136.35,
+ "close": 49716180.54,
+ "source": "Extracto_CC807180573.pdf",
+ "lines": [
+  {
+   "date": "2026-11-11",
+   "desc": "TRF INMED PROVEED",
+   "amt": -400000.0,
+   "saldo": 23534136.35,
+   "det": [
+    "Dardas Pedro Nicolas",
+    "20295038137",
+    "FACTURAS",
+    "BANCO MACRO S.A."
+   ]
+  },
+  {
+   "date": "2026-11-11",
+   "desc": "TRF INMED PROVEED",
+   "amt": -839446.0,
+   "saldo": 22694690.35,
+   "det": [
+    "Carolina Viviana Nelly Lacunza Rubio",
+    "27263170429",
+    "VARIOS",
+    "BANCO DE GALICIA Y BUENOS AIRES SAU"
+   ]
+  },
+  {
+   "date": "2026-11-11",
+   "desc": "CREDITO PRESTAMO",
+   "amt": 17542000.0,
+   "saldo": 40236690.35,
+   "det": [
+    "808151489276"
+   ]
+  },
+  {
+   "date": "2026-11-11",
+   "desc": "TRANSFERENCIA DE TERCEROS",
+   "amt": 4936260.0,
+   "saldo": 45172950.35,
+   "det": [
+    "SASTRERIA MILITAR",
+    "30662833629",
+    "0110069320000270809222",
+    "901400270809",
+    "504621001110498800",
+    "FACTURA"
+   ]
+  },
+  {
+   "date": "2026-11-11",
+   "desc": "IMP. DEB. LEY 25413 GRAL.",
+   "amt": -7436.68,
+   "saldo": 45165513.67,
+   "det": []
+  },
+  {
+   "date": "2026-11-11",
+   "desc": "IMP. CRE. LEY 25413",
+   "amt": -29617.56,
+   "saldo": 45135896.11,
+   "det": []
+  },
+  {
+   "date": "2026-11-11",
+   "desc": "PAGO VISA EMPRESA",
+   "amt": -496427.64,
+   "saldo": 44639468.47,
+   "det": [
+    "DEBITO AUTOMATICO AL VENCIMIENTO",
+    "BUSINESS",
+    "1310925973VISA"
+   ]
+  },
+  {
+   "date": "2026-11-11",
+   "desc": "IMP. DEB. LEY 25413 GRAL.",
+   "amt": -2978.57,
+   "saldo": 44636489.9,
+   "det": []
+  },
+  {
+   "date": "2026-11-11",
+   "desc": "ECHEQ GALICIA NRO: 73",
+   "amt": -155736.68,
+   "saldo": 44480753.22,
+   "det": []
+  },
+  {
+   "date": "2026-11-11",
+   "desc": "IMP. DEB. LEY 25413 GRAL.",
+   "amt": -934.42,
+   "saldo": 44479818.8,
+   "det": []
+  },
+  {
+   "date": "2026-11-12",
+   "desc": "ECHEQ 48 HS. NRO. 69",
+   "amt": -12000000.0,
+   "saldo": 32479818.8,
+   "det": []
+  },
+  {
+   "date": "2026-11-12",
+   "desc": "TRF INMED PROVEED",
+   "amt": -233500.0,
+   "saldo": 32246318.8,
+   "det": [
+    "Tiendastar Sa",
+    "30717837467",
+    "FACTURAS",
+    "BANCO BBVA ARGENTINA S.A."
+   ]
+  },
+  {
+   "date": "2026-11-12",
+   "desc": "TRANSF. AFIP",
+   "amt": -5888679.57,
+   "saldo": 26357639.23,
+   "det": [
+    "0455024059",
+    "VEP 1693217453"
+   ]
+  },
+  {
+   "date": "2026-11-12",
+   "desc": "IMP. DEB. LEY 25413 GRAL.",
+   "amt": -108733.08,
+   "saldo": 26248906.15,
+   "det": []
+  },
+  {
+   "date": "2026-11-12",
+   "desc": "TRF INMED PROVEED",
+   "amt": -350000.0,
+   "saldo": 25898906.15,
+   "det": [
+    "Calvo Felix",
+    "20323858056",
+    "FACTURAS",
+    "BANCO CREDICOOP COOPERATIVO LIMITAD"
+   ]
+  },
+  {
+   "date": "2026-11-12",
+   "desc": "TRF INMED PROVEED",
+   "amt": -700000.0,
+   "saldo": 25198906.15,
+   "det": [
+    "Alfredo,culquicondor Saldana",
+    "20928940994",
+    "FACTURAS",
+    "BANCO DE LA PROVINCIA DE BUENOS AIR"
+   ]
+  },
+  {
+   "date": "2026-11-12",
+   "desc": "TRF INMED PROVEED",
+   "amt": -246000.0,
+   "saldo": 24952906.15,
+   "det": [
+    "Digna Ferreira Vega",
+    "23942445024",
+    "FACTURAS",
+    "NARANJA DIGITAL COMPAÑIA FINANCIERA"
+   ]
+  },
+  {
+   "date": "2026-11-12",
+   "desc": "TRF INMED PROVEED",
+   "amt": -86515.0,
+   "saldo": 24866391.15,
+   "det": [
+    "Pastine Daniel Edu",
+    "20225823708",
+    "FACTURAS",
+    "BANCO BBVA ARGENTINA S.A."
+   ]
+  },
+  {
+   "date": "2026-11-12",
+   "desc": "TRF INMED PROVEED",
+   "amt": -501500.0,
+   "saldo": 24364891.15,
+   "det": [
+    "Patricia,lopez",
+    "27335937649",
+    "FACTURAS",
+    "BANCO DE LA PROVINCIA DE BUENOS AIR"
+   ]
+  },
+  {
+   "date": "2026-11-12",
+   "desc": "TRF INMED PROVEED",
+   "amt": -1750000.0,
+   "saldo": 22614891.15,
+   "det": [
+    "Cristian Gustavo Leon",
+    "23314454499",
+    "FACTURAS",
+    "INDUSTRIAL AND COMMERCIAL BANK OF C"
+   ]
+  },
+  {
+   "date": "2026-11-12",
+   "desc": "IMP. DEB. LEY 25413 GRAL.",
+   "amt": -21804.09,
+   "saldo": 22593087.06,
+   "det": []
+  },
+  {
+   "date": "2026-11-12",
+   "desc": "CHEQUE GALICIA NRO. 33396761",
+   "amt": -8000000.0,
+   "saldo": 14593087.06,
+   "det": []
+  },
+  {
+   "date": "2026-11-12",
+   "desc": "CHEQUE GALICIA NRO. 33396762",
+   "amt": -8000000.0,
+   "saldo": 6593087.06,
+   "det": []
+  },
+  {
+   "date": "2026-11-12",
+   "desc": "IMP. DEB. LEY 25413 GRAL.",
+   "amt": -96000.0,
+   "saldo": 6497087.06,
+   "det": []
+  },
+  {
+   "date": "2026-11-13",
+   "desc": "CREDITO DESCUENTO DOCUMENTO",
+   "amt": 20000000.0,
+   "saldo": 26497087.06,
+   "det": [
+    "808152231941"
+   ]
+  },
+  {
+   "date": "2026-11-13",
+   "desc": "IMP. ING. BRUTOS",
+   "amt": -1359.01,
+   "saldo": 26495728.05,
+   "det": []
+  },
+  {
+   "date": "2026-11-13",
+   "desc": "IMPUESTO DE SELLOS",
+   "amt": -26958.9,
+   "saldo": 26468769.15,
+   "det": []
+  },
+  {
+   "date": "2026-11-13",
+   "desc": "INTERES NOMINAL",
+   "amt": -679504.47,
+   "saldo": 25789264.68,
+   "det": []
+  },
+  {
+   "date": "2026-11-13",
+   "desc": "IVA",
+   "amt": -71347.97,
+   "saldo": 25717916.71,
+   "det": []
+  },
+  {
+   "date": "2026-11-13",
+   "desc": "PERCEP. IVA",
+   "amt": -10192.57,
+   "saldo": 25707724.14,
+   "det": []
+  },
+  {
+   "date": "2026-11-13",
+   "desc": "TRANSFERENCIA DE TERCEROS",
+   "amt": 17611000.0,
+   "saldo": 43318724.14,
+   "det": [
+    "INVIU SAU",
+    "30619453065",
+    "3220001805007195490011",
+    "1000719549",
+    "5046203220949476",
+    "VARIOS"
+   ]
+  },
+  {
+   "date": "2026-11-13",
+   "desc": "IMP. CRE. LEY 25413",
+   "amt": -105666.0,
+   "saldo": 43213058.14,
+   "det": []
+  },
+  {
+   "date": "2026-11-16",
+   "desc": "ECHEQ 48 HS. NRO. 72",
+   "amt": -461720.0,
+   "saldo": 42751338.14,
+   "det": []
+  },
+  {
+   "date": "2026-11-16",
+   "desc": "ECHEQ 48 HS. NRO. 71",
+   "amt": -3622030.0,
+   "saldo": 39129308.14,
+   "det": []
+  },
+  {
+   "date": "2026-11-16",
+   "desc": "PAGO DE SERVICIOS",
+   "amt": -669596.62,
+   "saldo": 38459711.52,
+   "det": [
+    "EDENOR",
+    "000193835783",
+    "589244000760506616"
+   ]
+  },
+  {
+   "date": "2026-11-16",
+   "desc": "TRF INMED PROVEED",
+   "amt": -650000.0,
+   "saldo": 37809711.52,
+   "det": [
+    "Wilman Dilmar Vidal Davila",
+    "20930274403",
+    "FACTURAS",
+    "MERCADO LIBRE SRL"
+   ]
+  },
+  {
+   "date": "2026-11-16",
+   "desc": "TRF INMED PROVEED",
+   "amt": -2067980.0,
+   "saldo": 35741731.52,
+   "det": [
+    "LACUNZA RUBIO CAROLINAVIVIANA NELL",
+    "27263170429",
+    "VARIOS",
+    "BANCO DE LA NACION ARGENTINA"
+   ]
+  },
+  {
+   "date": "2026-11-16",
+   "desc": "IMP. DEB. LEY 25413 GRAL.",
+   "amt": -44827.96,
+   "saldo": 35696903.56,
+   "det": []
+  },
+  {
+   "date": "2026-11-17",
+   "desc": "ECHEQ 48 HS. NRO. 64",
+   "amt": -20000000.0,
+   "saldo": 15696903.56,
+   "det": []
+  },
+  {
+   "date": "2026-11-17",
+   "desc": "IMP. DEB. LEY 25413 GRAL.",
+   "amt": -120000.0,
+   "saldo": 15576903.56,
+   "det": []
+  },
+  {
+   "date": "2026-11-18",
+   "desc": "TRANSF. AFIP",
+   "amt": -221125.52,
+   "saldo": 15355778.04,
+   "det": [
+    "5230532148",
+    "VEP 1709068463"
+   ]
+  },
+  {
+   "date": "2026-11-18",
+   "desc": "IMP. DEB. LEY 25413 GRAL.",
+   "amt": -1326.75,
+   "saldo": 15354451.29,
+   "det": []
+  },
+  {
+   "date": "2026-11-20",
+   "desc": "TRANSFERENCIA DE TERCEROS",
+   "amt": 20000000.0,
+   "saldo": 35354451.29,
+   "det": [
+    "INVIU SAU",
+    "30619453065",
+    "3220001805007195490011",
+    "1000719549",
+    "5046203220949476",
+    "VARIOS"
+   ]
+  },
+  {
+   "date": "2026-11-20",
+   "desc": "IMP. CRE. LEY 25413",
+   "amt": -120000.0,
+   "saldo": 35234451.29,
+   "det": []
+  },
+  {
+   "date": "2026-11-20",
+   "desc": "TRF INMED PROVEED",
+   "amt": -1027500.0,
+   "saldo": 34206951.29,
+   "det": [
+    "ESTIGARRIBIA LOPEZ FABIO RAUL",
+    "20946174468",
+    "VARIOS",
+    "BANCO CREDICOOP COOPERATIVO LIMITAD"
+   ]
+  },
+  {
+   "date": "2026-11-20",
+   "desc": "IMP. DEB. LEY 25413 GRAL.",
+   "amt": -6165.0,
+   "saldo": 34200786.29,
+   "det": []
+  },
+  {
+   "date": "2026-11-24",
+   "desc": "DEB. AUTOM. DE SERV.",
+   "amt": -43447.0,
+   "saldo": 34157339.29,
+   "det": [
+    "FEDERACION PATRO",
+    "SEGUROS",
+    "222252146",
+    "1210559422000000221126"
+   ]
+  },
+  {
+   "date": "2026-11-24",
+   "desc": "DEB. AUTOM. DE SERV.",
+   "amt": -351053.3,
+   "saldo": 33806285.99,
+   "det": [
+    "FEDERACION PATRO",
+    "SEGUROS",
+    "222249136",
+    "2501223081000000091126"
+   ]
+  },
+  {
+   "date": "2026-11-24",
+   "desc": "TRF INMED PROVEED",
+   "amt": -470000.0,
+   "saldo": 33336285.99,
+   "det": [
+    "Wilman Dilmar Vidal Davila",
+    "20930274403",
+    "FACTURAS",
+    "MERCADO LIBRE SRL"
+   ]
+  },
+  {
+   "date": "2026-11-24",
+   "desc": "TRANSFERENCIA DE TERCEROS",
+   "amt": 34379000.0,
+   "saldo": 67715285.99,
+   "det": [
+    "INVIU SAU",
+    "30619453065",
+    "3220001805007195490011",
+    "VARIOS",
+    "5046203220949476",
+    "1000719549"
+   ]
+  },
+  {
+   "date": "2026-11-24",
+   "desc": "IMP. DEB. LEY 25413 GRAL.",
+   "amt": -5187.0,
+   "saldo": 67710098.99,
+   "det": []
+  },
+  {
+   "date": "2026-11-24",
+   "desc": "IMP. CRE. LEY 25413",
+   "amt": -206274.0,
+   "saldo": 67503824.99,
+   "det": []
+  },
+  {
+   "date": "2026-11-25",
+   "desc": "ECHEQ 48 HS. NRO. 77",
+   "amt": -608048.0,
+   "saldo": 66895776.99,
+   "det": []
+  },
+  {
+   "date": "2026-11-25",
+   "desc": "TRANSF. AFIP",
+   "amt": -8219529.38,
+   "saldo": 58676247.61,
+   "det": [
+    "4856748610"
+   ]
+  },
+  {
+   "date": "2026-11-25",
+   "desc": "TRF INMED PROVEED",
+   "amt": -836010.45,
+   "saldo": 57840237.16,
+   "det": [
+    "Botana y Cia Soc Resp Ltda",
+    "30568559440",
+    "FACTURAS",
+    "MERCADO LIBRE SRL"
+   ]
+  },
+  {
+   "date": "2026-11-25",
+   "desc": "IMP. DEB. LEY 25413 GRAL.",
+   "amt": -57981.53,
+   "saldo": 57782255.63,
+   "det": []
+  },
+  {
+   "date": "2026-11-26",
+   "desc": "CHEQUE 48 HS. NRO. 33396726",
+   "amt": -10000000.0,
+   "saldo": 47782255.63,
+   "det": []
+  },
+  {
+   "date": "2026-11-26",
+   "desc": "CHEQUE 48 HS. NRO. 33396727",
+   "amt": -10000000.0,
+   "saldo": 37782255.63,
+   "det": []
+  },
+  {
+   "date": "2026-11-26",
+   "desc": "CHEQUE 48 HS. NRO. 33396728",
+   "amt": -10000000.0,
+   "saldo": 27782255.63,
+   "det": []
+  },
+  {
+   "date": "2026-11-26",
+   "desc": "TRF INMED PROVEED",
+   "amt": -24876.44,
+   "saldo": 27757379.19,
+   "det": [
+    "Botana y Cia Soc Resp Ltda",
+    "30568559440",
+    "FACTURAS",
+    "MERCADO LIBRE SRL"
+   ]
+  },
+  {
+   "date": "2026-11-26",
+   "desc": "IMP. DEB. LEY 25413 GRAL.",
+   "amt": -180149.26,
+   "saldo": 27577229.93,
+   "det": []
+  },
+  {
+   "date": "2026-11-26",
+   "desc": "TRF INMED PROVEED",
+   "amt": -495000.0,
+   "saldo": 27082229.93,
+   "det": [
+    "Lillo Maria Nelly",
+    "23222165644",
+    "FACTURAS",
+    "BANCO DE LA NACION ARGENTINA"
+   ]
+  },
+  {
+   "date": "2026-11-26",
+   "desc": "TRF INMED PROVEED",
+   "amt": -60500.0,
+   "saldo": 27021729.93,
+   "det": [
+    "Dardas Pedro Nicolas",
+    "20295038137",
+    "FACTURAS",
+    "BANCO MACRO S.A."
+   ]
+  },
+  {
+   "date": "2026-11-26",
+   "desc": "IMP. DEB. LEY 25413 GRAL.",
+   "amt": -3333.0,
+   "saldo": 27018396.93,
+   "det": []
+  },
+  {
+   "date": "2026-11-27",
+   "desc": "ECHEQ 48 HS. NRO. 81",
+   "amt": -1214578.51,
+   "saldo": 25803818.42,
+   "det": []
+  },
+  {
+   "date": "2026-11-27",
+   "desc": "CHEQUE 48 HS. NRO. 33396731",
+   "amt": -10000000.0,
+   "saldo": 15803818.42,
+   "det": []
+  },
+  {
+   "date": "2026-11-27",
+   "desc": "CHEQUE 48 HS. NRO. 33396732",
+   "amt": -10000000.0,
+   "saldo": 5803818.42,
+   "det": []
+  },
+  {
+   "date": "2026-11-27",
+   "desc": "TRANSFERENCIA DE TERCEROS",
+   "amt": 12000000.0,
+   "saldo": 17803818.42,
+   "det": [
+    "CAROLINA VIVIANA NELLY LACUNZA RUBIO",
+    "27263170429",
+    "VARIOS",
+    "BANCO DE GALICIA Y BUENOS AIRES SAU"
+   ]
+  },
+  {
+   "date": "2026-11-27",
+   "desc": "TRANSFERENCIA DE TERCEROS",
+   "amt": 18448556.53,
+   "saldo": 36252374.95,
+   "det": [
+    "INVIU SAU",
+    "30619453065",
+    "3220001805007195490011",
+    "1000719549",
+    "5046203220949476",
+    "VARIOS"
+   ]
+  },
+  {
+   "date": "2026-11-27",
+   "desc": "IMP. DEB. LEY 25413 GRAL.",
+   "amt": -127287.47,
+   "saldo": 36125087.48,
+   "det": []
+  },
+  {
+   "date": "2026-11-27",
+   "desc": "IMP. CRE. LEY 25413",
+   "amt": -182691.34,
+   "saldo": 35942396.14,
+   "det": []
+  },
+  {
+   "date": "2026-11-27",
+   "desc": "CHEQUE GALICIA NRO. 33396729",
+   "amt": -10000000.0,
+   "saldo": 25942396.14,
+   "det": []
+  },
+  {
+   "date": "2026-11-27",
+   "desc": "CHEQUE GALICIA NRO. 33396730",
+   "amt": -10000000.0,
+   "saldo": 15942396.14,
+   "det": []
+  },
+  {
+   "date": "2026-11-27",
+   "desc": "IMP. DEB. LEY 25413 GRAL.",
+   "amt": -120000.0,
+   "saldo": 15822396.14,
+   "det": []
+  },
+  {
+   "date": "2026-11-30",
+   "desc": "TRANSFERENCIA DE TERCEROS",
+   "amt": 3000000.0,
+   "saldo": 18822396.14,
+   "det": [
+    "CAROLINA VIVIANA NELLY LACUNZA RUBIO",
+    "27263170429",
+    "VARIOS",
+    "BANCO DE GALICIA Y BUENOS AIRES SAU"
+   ]
+  },
+  {
+   "date": "2026-11-30",
+   "desc": "IMP. CRE. LEY 25413",
+   "amt": -18000.0,
+   "saldo": 18804396.14,
+   "det": []
+  },
+  {
+   "date": "2026-12-01",
+   "desc": "ECHEQ 48 HS. NRO. 70",
+   "amt": -15000000.0,
+   "saldo": 3804396.14,
+   "det": []
+  },
+  {
+   "date": "2026-12-01",
+   "desc": "DEB. AUTOM. DE SERV.",
+   "amt": -212853.19,
+   "saldo": 3591542.95,
+   "det": [
+    "PROSEGUR A",
+    "PROS ALAR",
+    "000001202030476",
+    "0320000000030718782178"
+   ]
+  },
+  {
+   "date": "2026-12-01",
+   "desc": "TRANSFERENCIA DE TERCEROS",
+   "amt": 30576053.0,
+   "saldo": 34167595.95,
+   "det": [
+    "INVIU SAU",
+    "30619453065",
+    "3220001805007195490011",
+    "1000719549",
+    "5046203220949476",
+    "VARIOS"
+   ]
+  },
+  {
+   "date": "2026-12-01",
+   "desc": "IMP. DEB. LEY 25413 GRAL.",
+   "amt": -91277.12,
+   "saldo": 34076318.83,
+   "det": []
+  },
+  {
+   "date": "2026-12-01",
+   "desc": "IMP. CRE. LEY 25413",
+   "amt": -183456.32,
+   "saldo": 33892862.51,
+   "det": []
+  },
+  {
+   "date": "2026-12-01",
+   "desc": "COMISION SERVICIO DE CUENTA",
+   "amt": -95000.0,
+   "saldo": 33797862.51,
+   "det": [
+    "Noviembre 2026"
+   ]
+  },
+  {
+   "date": "2026-12-01",
+   "desc": "IVA",
+   "amt": -19950.0,
+   "saldo": 33777912.51,
+   "det": [
+    "Noviembre 2026"
+   ]
+  },
+  {
+   "date": "2026-12-01",
+   "desc": "PERCEP. IVA",
+   "amt": -2850.0,
+   "saldo": 33775062.51,
+   "det": [
+    "Noviembre 2026"
+   ]
+  },
+  {
+   "date": "2026-12-01",
+   "desc": "IMP. DEB. LEY 25413 GRAL.",
+   "amt": -706.8,
+   "saldo": 33774355.71,
+   "det": []
+  },
+  {
+   "date": "2026-12-01",
+   "desc": "COMISION CHEQUE PAGADO POR CLEARING",
+   "amt": -14000.0,
+   "saldo": 33760355.71,
+   "det": [
+    "Noviembre 2026"
+   ]
+  },
+  {
+   "date": "2026-12-01",
+   "desc": "IVA",
+   "amt": -2940.0,
+   "saldo": 33757415.71,
+   "det": [
+    "Noviembre 2026"
+   ]
+  },
+  {
+   "date": "2026-12-01",
+   "desc": "PERCEP. IVA",
+   "amt": -420.0,
+   "saldo": 33756995.71,
+   "det": [
+    "Noviembre 2026"
+   ]
+  },
+  {
+   "date": "2026-12-01",
+   "desc": "IMP. DEB. LEY 25413 GRAL.",
+   "amt": -104.16,
+   "saldo": 33756891.55,
+   "det": []
+  },
+  {
+   "date": "2026-12-02",
+   "desc": "TRANSF. AFIP",
+   "amt": -1595407.99,
+   "saldo": 32161483.56,
+   "det": [
+    "5349313980",
+    "VEP 1706737223"
+   ]
+  },
+  {
+   "date": "2026-12-02",
+   "desc": "TRF INMED PROVEED",
+   "amt": -1214037.89,
+   "saldo": 30947445.67,
+   "det": [
+    "Sind.emp.textiles Ind.afines R.A Setia",
+    "30531126315",
+    "VARIOS",
+    "BANCO DE LA NACION ARGENTINA"
+   ]
+  },
+  {
+   "date": "2026-12-02",
+   "desc": "IMP. DEB. LEY 25413 GRAL.",
+   "amt": -16856.68,
+   "saldo": 30930588.99,
+   "det": []
+  },
+  {
+   "date": "2026-12-02",
+   "desc": "COMISION ENTREGA DE CHEQUERAS",
+   "amt": -48000.0,
+   "saldo": 30882588.99,
+   "det": []
+  },
+  {
+   "date": "2026-12-02",
+   "desc": "IVA",
+   "amt": -10080.0,
+   "saldo": 30872508.99,
+   "det": []
+  },
+  {
+   "date": "2026-12-02",
+   "desc": "PERCEP. IVA",
+   "amt": -1440.0,
+   "saldo": 30871068.99,
+   "det": []
+  },
+  {
+   "date": "2026-12-02",
+   "desc": "IMP. DEB. LEY 25413 GRAL.",
+   "amt": -357.12,
+   "saldo": 30870711.87,
+   "det": []
+  },
+  {
+   "date": "2026-12-03",
+   "desc": "TRANSFERENCIA DE TERCEROS",
+   "amt": 4535440.0,
+   "saldo": 35406151.87,
+   "det": [
+    "SASTRERIA MILITAR",
+    "30662833629",
+    "0110069320000270809222",
+    "901400270809",
+    "504621001110498800",
+    "FACTURA"
+   ]
+  },
+  {
+   "date": "2026-12-03",
+   "desc": "TRANSFERENCIA DE TERCEROS",
+   "amt": 44124740.0,
+   "saldo": 79530891.87,
+   "det": [
+    "SASTRERIA MILITAR",
+    "30662833629",
+    "0110069320000270809222",
+    "FACTURA",
+    "504621001110498800",
+    "901400270809"
+   ]
+  },
+  {
+   "date": "2026-12-03",
+   "desc": "IMP. CRE. LEY 25413",
+   "amt": -291961.08,
+   "saldo": 79238930.79,
+   "det": []
+  },
+  {
+   "date": "2026-12-04",
+   "desc": "DEB. AUTOM. DE SERV.",
+   "amt": -74094.0,
+   "saldo": 79164836.79,
+   "det": [
+    "FEDERACION PATRO",
+    "SEGUROS",
+    "223101688",
+    "0436020078000000041226"
+   ]
+  },
+  {
+   "date": "2026-12-04",
+   "desc": "TRF INMED PROVEED",
+   "amt": -302166.24,
+   "saldo": 78862670.55,
+   "det": [
+    "Botana y Cia Soc Resp Ltda",
+    "30568559440",
+    "FACTURAS",
+    "MERCADO LIBRE SRL"
+   ]
+  },
+  {
+   "date": "2026-12-04",
+   "desc": "SERVICIO ACREDITAMIENTO DE HABERES",
+   "amt": -22192009.0,
+   "saldo": 56670661.55,
+   "det": [
+    "ACRED.HABERES"
+   ]
+  },
+  {
+   "date": "2026-12-04",
+   "desc": "TRF INMED PROVEED",
+   "amt": -427500.0,
+   "saldo": 56243161.55,
+   "det": [
+    "Estigarribia Lopez Fabio Raul",
+    "20946174468",
+    "VARIOS",
+    "BANCO CREDICOOP COOPERATIVO LIMITAD"
+   ]
+  },
+  {
+   "date": "2026-12-04",
+   "desc": "TRF INMED PROVEED",
+   "amt": -518500.0,
+   "saldo": 55724661.55,
+   "det": [
+    "Patricia,lopez",
+    "27335937649",
+    "VARIOS",
+    "BANCO DE LA PROVINCIA DE BUENOS AIR"
+   ]
+  },
+  {
+   "date": "2026-12-04",
+   "desc": "TRF INMED PROVEED",
+   "amt": -247500.0,
+   "saldo": 55477161.55,
+   "det": [
+    "Lillo Maria Nelly",
+    "23222165644",
+    "VARIOS",
+    "BANCO DE LA NACION ARGENTINA"
+   ]
+  },
+  {
+   "date": "2026-12-04",
+   "desc": "TRF INMED PROVEED",
+   "amt": -78300.0,
+   "saldo": 55398861.55,
+   "det": [
+    "Patricia Rosana Maltese",
+    "27203709418",
+    "VARIOS",
+    "MERCADO LIBRE SRL"
+   ]
+  },
+  {
+   "date": "2026-12-04",
+   "desc": "TRF INMED PROVEED",
+   "amt": -102000.0,
+   "saldo": 55296861.55,
+   "det": [
+    "Hernan Luis Seba",
+    "20181953897",
+    "VARIOS",
+    "MERCADO LIBRE SRL"
+   ]
+  },
+  {
+   "date": "2026-12-04",
+   "desc": "TRF INMED PROVEED",
+   "amt": -1750000.0,
+   "saldo": 53546861.55,
+   "det": [
+    "Cristian Gustavo Leon",
+    "23314454499",
+    "VARIOS",
+    "INDUSTRIAL AND COMMERCIAL BANK OF C"
+   ]
+  },
+  {
+   "date": "2026-12-04",
+   "desc": "TRF INMED PROVEED",
+   "amt": -2815136.79,
+   "saldo": 50731724.76,
+   "det": [
+    "Carolina Viviana Nelly Lacunza Rubio",
+    "27263170429",
+    "VARIOS",
+    "BANCO DE GALICIA Y BUENOS AIRES SAU"
+   ]
+  },
+  {
+   "date": "2026-12-04",
+   "desc": "TRF INMED PROVEED",
+   "amt": -839464.2,
+   "saldo": 49892260.56,
+   "det": [
+    "Carolina Viviana Nelly Lacunza Rubio",
+    "27263170429",
+    "VARIOS",
+    "BANCO DE GALICIA Y BUENOS AIRES SAU"
+   ]
+  },
+  {
+   "date": "2026-12-04",
+   "desc": "IMP. DEB. LEY 25413 GRAL.",
+   "amt": -176080.02,
+   "saldo": 49716180.54,
+   "det": []
+  }
+ ]
+}

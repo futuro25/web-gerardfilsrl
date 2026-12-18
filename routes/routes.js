@@ -28,6 +28,7 @@ const CreditCardExpenseController = require("../controllers/CreditCardExpenseCon
 const SupplierAccountController = require("../controllers/SupplierAccountController.js");
 const SupplierInvoiceController = require("../controllers/SupplierInvoiceController.js");
 const CronController = require("../controllers/CronController.js");
+const BankReconciliationController = require("../controllers/BankReconciliationController.js");
 const PaymentOrderController = require("../controllers/PaymentOrderController.js");
 const UploadController = require("../controllers/UploadController.js");
 const PresenceController = require("../controllers/PresenceController.js");
@@ -543,6 +544,19 @@ router.patch("/supplier-invoices/:id/dates", (req, res, next) =>
 
 router.patch("/supplier-invoices/:id", (req, res, next) =>
   SupplierInvoiceController.updateSupplierInvoice(req, res, next)
+);
+
+// CONCILIACION BANCARIA
+router.get("/reconciliation", (req, res, next) =>
+  BankReconciliationController.getReconciliation(req, res, next)
+);
+
+router.post("/reconciliation/actions", (req, res, next) =>
+  BankReconciliationController.runAction(req, res, next)
+);
+
+router.delete("/reconciliation/decisions/:id", (req, res, next) =>
+  BankReconciliationController.undoDecision(req, res, next)
 );
 
 // PAYMENT ORDERS (órdenes de pago)

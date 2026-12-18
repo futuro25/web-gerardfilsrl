@@ -17,6 +17,7 @@ import Payments from "./components/Payments";
 import Users from "./components/Users";
 import OnlineUsers from "./components/OnlineUsers";
 import AuditLog from "./components/AuditLog";
+import BankReconciliation from "./components/BankReconciliation";
 import Home from "./components/Home";
 import Cashflow from "./components/Cashflow";
 import Deliveries from "./components/Deliveries";
@@ -124,6 +125,7 @@ export default function App() {
               <Route path="empleados" element={<Employees />} />
               <Route path="en-linea" element={<OnlineUsers />} />
               <Route path="auditoria" element={<AuditLog />} />
+              <Route path="conciliacion" element={<BankReconciliation />} />
             </>
           )}
           {/* Christian Mastronardi: acceso puntual a Empleados (sin ser ADMIN). */}

@@ -1,0 +1,557 @@
+{
+ "bank": "PROVINCIA",
+ "account": "5003-58684/1",
+ "period_from": "2026-11-11",
+ "period_to": "2026-11-30",
+ "open": 9598801.56,
+ "close": 5475893.22,
+ "source": "consultaMovimientos.pdf",
+ "lines": [
+  {
+   "date": "2026-11-11",
+   "desc": "PAGO VISA",
+   "amt": -2682356.32,
+   "saldo": 6916445.24,
+   "det": []
+  },
+  {
+   "date": "2026-11-11",
+   "desc": "IMPUESTO DEBITO - LEY 25413",
+   "amt": -16094.14,
+   "saldo": 6900351.1,
+   "det": []
+  },
+  {
+   "date": "2026-11-12",
+   "desc": "CHEQUE DE CAMARA 016613305",
+   "amt": -1903520.0,
+   "saldo": 4996831.1,
+   "det": []
+  },
+  {
+   "date": "2026-11-12",
+   "desc": "IMPUESTO DEBITO - LEY 25413",
+   "amt": -11421.12,
+   "saldo": 4985409.98,
+   "det": []
+  },
+  {
+   "date": "2026-11-13",
+   "desc": "VALORES NEGOCIADOS",
+   "amt": 25363680.0,
+   "saldo": 30349089.98,
+   "det": []
+  },
+  {
+   "date": "2026-11-13",
+   "desc": "IMPUESTO CREDITO -LEY 25413",
+   "amt": -152182.08,
+   "saldo": 30196907.9,
+   "det": []
+  },
+  {
+   "date": "2026-11-13",
+   "desc": "COMISION E INTERESES DESCUENTO",
+   "amt": -1398515.09,
+   "saldo": 28798392.81,
+   "det": [
+    "DOCUMENTO"
+   ]
+  },
+  {
+   "date": "2026-11-13",
+   "desc": "IMPUESTO I.BRUTOS - PERCEPCION",
+   "amt": -2797.03,
+   "saldo": 28795595.78,
+   "det": []
+  },
+  {
+   "date": "2026-11-13",
+   "desc": "IMPUESTO DEBITO - LEY 25413",
+   "amt": -8391.09,
+   "saldo": 28787204.69,
+   "det": []
+  },
+  {
+   "date": "2026-11-13",
+   "desc": "IMPUESTO DEBITO - LEY 25413",
+   "amt": -16.78,
+   "saldo": 28787187.91,
+   "det": []
+  },
+  {
+   "date": "2026-11-13",
+   "desc": "IMPUESTO SELLOS",
+   "amt": -137.08,
+   "saldo": 28787050.83,
+   "det": []
+  },
+  {
+   "date": "2026-11-16",
+   "desc": "TRANSF A ESTIGARRIBIA LOPEZ F",
+   "amt": -870000.0,
+   "saldo": 27917050.83,
+   "det": [
+    "(20946174468) FAC FAC CONFECCI"
+   ]
+  },
+  {
+   "date": "2026-11-16",
+   "desc": "IMPUESTO DEBITO - LEY 25413",
+   "amt": -5220.0,
+   "saldo": 27911830.83,
+   "det": []
+  },
+  {
+   "date": "2026-11-16",
+   "desc": "TRANSF A VITILEO MARIELA KARI",
+   "amt": -10000000.0,
+   "saldo": 17911830.83,
+   "det": [
+    "(27235078533) VAR VAR VARIOS"
+   ]
+  },
+  {
+   "date": "2026-11-16",
+   "desc": "IMPUESTO DEBITO - LEY 25413",
+   "amt": -60000.0,
+   "saldo": 17851830.83,
+   "det": []
+  },
+  {
+   "date": "2026-11-16",
+   "desc": "COMISION TRANSFERENCIA/GIRO",
+   "amt": -5900.0,
+   "saldo": 17845930.83,
+   "det": []
+  },
+  {
+   "date": "2026-11-16",
+   "desc": "IMPUESTO I.BRUTOS - PERCEPCION",
+   "amt": -11.8,
+   "saldo": 17845919.03,
+   "det": []
+  },
+  {
+   "date": "2026-11-16",
+   "desc": "IMPUESTO DEBITO - LEY 25413",
+   "amt": -35.4,
+   "saldo": 17845883.63,
+   "det": []
+  },
+  {
+   "date": "2026-11-16",
+   "desc": "IMPUESTO DEBITO - LEY 25413",
+   "amt": -0.07,
+   "saldo": 17845883.56,
+   "det": []
+  },
+  {
+   "date": "2026-11-16",
+   "desc": "COMISION TRANSFERENCIA/GIRO",
+   "amt": -5900.0,
+   "saldo": 17839983.56,
+   "det": []
+  },
+  {
+   "date": "2026-11-16",
+   "desc": "IMPUESTO I.BRUTOS - PERCEPCION",
+   "amt": -11.8,
+   "saldo": 17839971.76,
+   "det": []
+  },
+  {
+   "date": "2026-11-16",
+   "desc": "IMPUESTO DEBITO - LEY 25413",
+   "amt": -35.4,
+   "saldo": 17839936.36,
+   "det": []
+  },
+  {
+   "date": "2026-11-16",
+   "desc": "IMPUESTO DEBITO - LEY 25413",
+   "amt": -0.07,
+   "saldo": 17839936.29,
+   "det": []
+  },
+  {
+   "date": "2026-11-19",
+   "desc": "TRANSF A DUSSAUT RAUL ROBERTO",
+   "amt": -322375.88,
+   "saldo": 17517560.41,
+   "det": [
+    "(20044106753) FAC FAC VARIOS"
+   ]
+  },
+  {
+   "date": "2026-11-19",
+   "desc": "IMPUESTO DEBITO - LEY 25413",
+   "amt": -1934.26,
+   "saldo": 17515626.15,
+   "det": []
+  },
+  {
+   "date": "2026-11-19",
+   "desc": "TRANSF A MOSCOLONI FABIANA AL",
+   "amt": -905000.0,
+   "saldo": 16610626.15,
+   "det": [
+    "(27220627506) FAC FAC VARIOS"
+   ]
+  },
+  {
+   "date": "2026-11-19",
+   "desc": "IMPUESTO DEBITO - LEY 25413",
+   "amt": -5430.0,
+   "saldo": 16605196.15,
+   "det": []
+  },
+  {
+   "date": "2026-11-19",
+   "desc": "COMISION TRANSFERENCIA/GIRO",
+   "amt": -1000.0,
+   "saldo": 16604196.15,
+   "det": []
+  },
+  {
+   "date": "2026-11-19",
+   "desc": "IMPUESTO DEBITO - LEY 25413",
+   "amt": -6.0,
+   "saldo": 16604190.15,
+   "det": []
+  },
+  {
+   "date": "2026-11-19",
+   "desc": "COMISION TRANSFERENCIA/GIRO",
+   "amt": -5900.0,
+   "saldo": 16598290.15,
+   "det": []
+  },
+  {
+   "date": "2026-11-19",
+   "desc": "IMPUESTO I.BRUTOS - PERCEPCION",
+   "amt": -11.8,
+   "saldo": 16598278.35,
+   "det": []
+  },
+  {
+   "date": "2026-11-19",
+   "desc": "IMPUESTO DEBITO - LEY 25413",
+   "amt": -35.4,
+   "saldo": 16598242.95,
+   "det": []
+  },
+  {
+   "date": "2026-11-19",
+   "desc": "IMPUESTO DEBITO - LEY 25413",
+   "amt": -0.07,
+   "saldo": 16598242.88,
+   "det": []
+  },
+  {
+   "date": "2026-11-20",
+   "desc": "TRANSF A LILLO MARIA NELLY (23222165644)",
+   "amt": -352500.0,
+   "saldo": 16245742.88,
+   "det": [
+    "VAR VAR VARIOS"
+   ]
+  },
+  {
+   "date": "2026-11-20",
+   "desc": "IMPUESTO DEBITO - LEY 25413",
+   "amt": -2115.0,
+   "saldo": 16243627.88,
+   "det": []
+  },
+  {
+   "date": "2026-11-20",
+   "desc": "TRANSF A DIGNA FERREIRA VEGA",
+   "amt": -492000.0,
+   "saldo": 15751627.88,
+   "det": [
+    "(23942445024) VAR VAR VARIOS"
+   ]
+  },
+  {
+   "date": "2026-11-20",
+   "desc": "IMPUESTO DEBITO - LEY 25413",
+   "amt": -2952.0,
+   "saldo": 15748675.88,
+   "det": []
+  },
+  {
+   "date": "2026-11-20",
+   "desc": "BIP DB TR 19/11-C.000129536271 DES:0014-03-",
+   "amt": -705500.0,
+   "saldo": 15043175.88,
+   "det": [
+    "713705050405"
+   ]
+  },
+  {
+   "date": "2026-11-20",
+   "desc": "DB.DEBIN 19/11-S.891468 C:27203709418",
+   "amt": -1253200.0,
+   "saldo": 13789975.88,
+   "det": []
+  },
+  {
+   "date": "2026-11-20",
+   "desc": "TRANSF A PRUDENTE LUIS Y PRUD",
+   "amt": -2041760.0,
+   "saldo": 11748215.88,
+   "det": [
+    "(30707271341) FAC FAC VARIOS"
+   ]
+  },
+  {
+   "date": "2026-11-20",
+   "desc": "IMPUESTO DEBITO - LEY 25413",
+   "amt": -12250.56,
+   "saldo": 11735965.32,
+   "det": []
+  },
+  {
+   "date": "2026-11-20",
+   "desc": "COMISION TRANSFERENCIA/GIRO",
+   "amt": -5900.0,
+   "saldo": 11730065.32,
+   "det": []
+  },
+  {
+   "date": "2026-11-20",
+   "desc": "IMPUESTO I.BRUTOS - PERCEPCION",
+   "amt": -11.8,
+   "saldo": 11730053.52,
+   "det": []
+  },
+  {
+   "date": "2026-11-20",
+   "desc": "IMPUESTO DEBITO - LEY 25413",
+   "amt": -35.4,
+   "saldo": 11730018.12,
+   "det": []
+  },
+  {
+   "date": "2026-11-20",
+   "desc": "IMPUESTO DEBITO - LEY 25413",
+   "amt": -0.07,
+   "saldo": 11730018.05,
+   "det": []
+  },
+  {
+   "date": "2026-11-20",
+   "desc": "COMISION TRANSFERENCIA/GIRO",
+   "amt": -5900.0,
+   "saldo": 11724118.05,
+   "det": []
+  },
+  {
+   "date": "2026-11-20",
+   "desc": "IMPUESTO I.BRUTOS - PERCEPCION",
+   "amt": -11.8,
+   "saldo": 11724106.25,
+   "det": []
+  },
+  {
+   "date": "2026-11-20",
+   "desc": "IMPUESTO DEBITO - LEY 25413",
+   "amt": -35.4,
+   "saldo": 11724070.85,
+   "det": []
+  },
+  {
+   "date": "2026-11-20",
+   "desc": "IMPUESTO DEBITO - LEY 25413",
+   "amt": -0.07,
+   "saldo": 11724070.78,
+   "det": []
+  },
+  {
+   "date": "2026-11-20",
+   "desc": "COMISION TRANSFERENCIA/GIRO",
+   "amt": -5900.0,
+   "saldo": 11718170.78,
+   "det": []
+  },
+  {
+   "date": "2026-11-20",
+   "desc": "IMPUESTO I.BRUTOS - PERCEPCION",
+   "amt": -11.8,
+   "saldo": 11718158.98,
+   "det": []
+  },
+  {
+   "date": "2026-11-20",
+   "desc": "IMPUESTO DEBITO - LEY 25413",
+   "amt": -35.4,
+   "saldo": 11718123.58,
+   "det": []
+  },
+  {
+   "date": "2026-11-20",
+   "desc": "IMPUESTO DEBITO - LEY 25413",
+   "amt": -0.07,
+   "saldo": 11718123.51,
+   "det": []
+  },
+  {
+   "date": "2026-11-20",
+   "desc": "COMISION TRANSFERENCIA/GIRO",
+   "amt": -5900.0,
+   "saldo": 11712223.51,
+   "det": []
+  },
+  {
+   "date": "2026-11-20",
+   "desc": "IMPUESTO I.BRUTOS - PERCEPCION",
+   "amt": -11.8,
+   "saldo": 11712211.71,
+   "det": []
+  },
+  {
+   "date": "2026-11-20",
+   "desc": "IMPUESTO DEBITO - LEY 25413",
+   "amt": -35.4,
+   "saldo": 11712176.31,
+   "det": []
+  },
+  {
+   "date": "2026-11-20",
+   "desc": "IMPUESTO DEBITO - LEY 25413",
+   "amt": -0.07,
+   "saldo": 11712176.24,
+   "det": []
+  },
+  {
+   "date": "2026-11-25",
+   "desc": "CHEQUE DE CAMARA 011547826",
+   "amt": -555934.57,
+   "saldo": 11156241.67,
+   "det": []
+  },
+  {
+   "date": "2026-11-25",
+   "desc": "IMPUESTO DEBITO - LEY 25413",
+   "amt": -3335.61,
+   "saldo": 11152906.06,
+   "det": []
+  },
+  {
+   "date": "2026-11-27",
+   "desc": "TRANSF A DIGNA FERREIRA VEGA",
+   "amt": -180000.0,
+   "saldo": 10972906.06,
+   "det": [
+    "(23942445024) FAC FAC VARIOS"
+   ]
+  },
+  {
+   "date": "2026-11-27",
+   "desc": "IMPUESTO DEBITO - LEY 25413",
+   "amt": -1080.0,
+   "saldo": 10971826.06,
+   "det": []
+  },
+  {
+   "date": "2026-11-27",
+   "desc": "BIP DB TR 26/11-C.000293267384 DES:0014-03-",
+   "amt": -620500.0,
+   "saldo": 10351326.06,
+   "det": [
+    "713705050405"
+   ]
+  },
+  {
+   "date": "2026-11-27",
+   "desc": "TRANSF A ESTIGARRIBIA LOPEZ F",
+   "amt": -1125000.0,
+   "saldo": 9226326.06,
+   "det": [
+    "(20946174468) FAC FAC VARIOS"
+   ]
+  },
+  {
+   "date": "2026-11-27",
+   "desc": "IMPUESTO DEBITO - LEY 25413",
+   "amt": -6750.0,
+   "saldo": 9219576.06,
+   "det": []
+  },
+  {
+   "date": "2026-11-27",
+   "desc": "COMISION TRANSFERENCIA/GIRO",
+   "amt": -1000.0,
+   "saldo": 9218576.06,
+   "det": []
+  },
+  {
+   "date": "2026-11-27",
+   "desc": "IMPUESTO DEBITO - LEY 25413",
+   "amt": -6.0,
+   "saldo": 9218570.06,
+   "det": []
+  },
+  {
+   "date": "2026-11-27",
+   "desc": "COMISION TRANSFERENCIA/GIRO",
+   "amt": -5900.0,
+   "saldo": 9212670.06,
+   "det": []
+  },
+  {
+   "date": "2026-11-27",
+   "desc": "IMPUESTO I.BRUTOS - PERCEPCION",
+   "amt": -11.8,
+   "saldo": 9212658.26,
+   "det": []
+  },
+  {
+   "date": "2026-11-27",
+   "desc": "IMPUESTO DEBITO - LEY 25413",
+   "amt": -35.4,
+   "saldo": 9212622.86,
+   "det": []
+  },
+  {
+   "date": "2026-11-27",
+   "desc": "IMPUESTO DEBITO - LEY 25413",
+   "amt": -0.07,
+   "saldo": 9212622.79,
+   "det": []
+  },
+  {
+   "date": "2026-11-30",
+   "desc": "PAGO TOTAL CUOTA PMO (5003-330-",
+   "amt": -1631109.58,
+   "saldo": 7581513.21,
+   "det": [
+    "01736060/4-FVTO:2026-11-29)"
+   ]
+  },
+  {
+   "date": "2026-11-30",
+   "desc": "IMPUESTO DEBITO - LEY 25413",
+   "amt": -9786.66,
+   "saldo": 7571726.55,
+   "det": []
+  },
+  {
+   "date": "2026-11-30",
+   "desc": "PAGO TOTAL CUOTA PMO (5003-330-",
+   "amt": -2083333.33,
+   "saldo": 5488393.22,
+   "det": [
+    "01736060/4-FVTO:2026-11-29)"
+   ]
+  },
+  {
+   "date": "2026-11-30",
+   "desc": "IMPUESTO DEBITO - LEY 25413",
+   "amt": -12500.0,
+   "saldo": 5475893.22,
+   "det": []
+  }
+ ]
+}

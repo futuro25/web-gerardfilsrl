@@ -83,3 +83,4 @@ export const queryEmployeeNotesKey = (id) => ["employee-notes", id];
 export const queryEmployeeLeavesKey = (id) => ["employee-leaves", id];
 export const queryEmployeeAttendanceKey = (id, from, to) => ["employee-attendance", id, from, to];
 export const queryAttendanceReportKey = (from, to) => ["attendance-report", from, to];
+export const queryReconciliationKey = () => ["reconciliation"];

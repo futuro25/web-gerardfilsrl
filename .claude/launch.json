@@ -4,8 +4,23 @@
     {
       "name": "client",
       "runtimeExecutable": "env",
-      "runtimeArgs": ["PORT=3100", "BROWSER=none", "yarn", "--cwd", "client", "start"],
+      "runtimeArgs": [
+        "PORT=3100",
+        "BROWSER=none",
+        "yarn",
+        "--cwd",
+        "client",
+        "start"
+      ],
       "port": 3100
+    },
+    {
+      "name": "api",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "server.js"
+      ],
+      "port": 4000
     }
   ]
 }

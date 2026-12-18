@@ -33,6 +33,7 @@ const ENTITY_LABELS = {
   "payment-orders": "Órdenes de pago",
   payments: "Pagos",
   products: "Productos",
+  reconciliation: "Conciliación bancaria",
   "retention-certificates": "Retenciones",
   "stock-entries": "Stock",
   "supplier-invoices": "Facturas de compra",

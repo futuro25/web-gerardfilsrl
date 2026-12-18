@@ -20,6 +20,7 @@ import {
   Activity,
   History,
   IdCard,
+  Scale,
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { MoonLoader } from "react-spinners";
@@ -74,6 +75,7 @@ export default function Home() {
     navItems.push({ label: "Empleados", icon: IdCard, path: "/empleados", order: 11.5 });
     navItems.push({ label: "En Linea", icon: Activity, path: "/en-linea", order: 13 });
     navItems.push({ label: "Auditoria", icon: History, path: "/auditoria", order: 14 });
+    navItems.push({ label: "Conciliación", icon: Scale, path: "/conciliacion", order: 7.57 });
   }
 
   // Christian Mastronardi: acceso a todo excepto Control y Control 2.
