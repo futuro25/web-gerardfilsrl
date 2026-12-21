@@ -29,8 +29,8 @@ export const HUMAN_CONFIG = {
   segmentation: { enabled: false },
 };
 
-// Umbrales ajustables desde la URL para calibrar la prueba:
-// /fichar/cara?real=0.7&vivo=0.7
+// Umbrales ajustables desde la URL para calibrar:
+// /fichar?debug=1&real=0.7&vivo=0.7
 const params = new URLSearchParams(window.location.search);
 const param = (name, fallback) => {
   const v = Number(params.get(name));
@@ -40,12 +40,25 @@ const param = (name, fallback) => {
 // Calidad mínima de una captura.
 const MIN_FACE_SCORE = 0.7;
 const MIN_FACE_WIDTH = 0.2; // ancho de la cara respecto del cuadro
-export const MIN_REAL = param("real", 0.6); // antispoof promedio: 1 = cara real, 0 = foto/pantalla
-export const MIN_LIVE = param("vivo", 0.6); // liveness promedio
-const MAX_YAW = 0.35; // radianes (~20°) para tomar una captura
+// El antispoof de la librería es poco confiable: a algunas personas reales les
+// da 40% con buena luz, y una foto puede pasar el 50%. Se usa con un mínimo
+// bajo, solo para frenar una pantalla o foto evidente; lo que frena una foto
+// es el parpadeo y el giro de cabeza.
+export const MIN_REAL = param("real", 0.3); // antispoof (mediana): 1 = cara real, 0 = foto/pantalla
+export const MIN_LIVE = param("vivo", 0.6); // liveness (mediana)
+// Cara chica en el cuadro: los modelos antispoof/liveness pierden precisión.
+const CLOSE_FACE_WIDTH = 0.3;
+const MAX_YAW = 0.35; // radianes (~20°) para reconocer
+// Las capturas del registro (y la foto del legajo) se piden más de frente.
+const CAPTURE_MAX_YAW = 0.22; // ~13°
+const CAPTURE_MAX_PITCH = 0.3; // ~17°
 
 // Prueba de vida activa. Una foto no parpadea ni cambia de perspectiva al girar.
-const MIN_TRACK_FRAMES = 8; // cuadros seguidos antes de evaluar el promedio
+const MIN_TRACK_FRAMES = 8; // cuadros buenos antes de evaluar
+// Antispoof/liveness se evalúan con la mediana de los últimos cuadros buenos
+// (de frente y con los ojos abiertos), no con un promedio desde el principio:
+// así unos cuadros malos al acomodarse o al parpadear no la dejan trabada.
+const SPOOF_WINDOW = 15;
 const TRACK_LOST_FRAMES = 4; // cuadros sin cara que reinician todo
 const MAX_JUMP = 0.2; // salto de posición entre cuadros que reinicia (cambio de cara/foto)
 const BLINK_CLOSED = 0.6; // ojo cerrado: apertura < 60% de la apertura normal
@@ -87,10 +100,13 @@ export function newTrack() {
     ear: null,
     blinks: 0,
     yaw: 0,
+    pitch: 0,
+    roll: 0,
     yawMin: 0,
     yawMax: 0,
-    realSum: 0,
-    liveSum: 0,
+    width: 0,
+    realWin: [],
+    liveWin: [],
   };
 }
 
@@ -119,14 +135,10 @@ export function updateTrack(t, face) {
   t.frames += 1;
 
   const yaw = face.rotation?.angle?.yaw ?? 0;
-  // Los modelos antispoof/liveness se promedian solo con la cara de frente:
-  // girada dan valores más bajos aunque sea una persona real.
-  if (Math.abs(yaw) < MAX_YAW) {
-    t.frontalFrames += 1;
-    t.realSum += face.real ?? 0;
-    t.liveSum += face.live ?? 0;
-  }
   t.yaw = yaw;
+  t.pitch = face.rotation?.angle?.pitch ?? 0;
+  t.roll = face.rotation?.angle?.roll ?? 0;
+  t.width = face.boxRaw[2];
   t.yawMin = Math.min(t.yawMin, yaw);
   t.yawMax = Math.max(t.yawMax, yaw);
 
@@ -142,23 +154,52 @@ export function updateTrack(t, face) {
       t.blinks += 1;
     }
   }
+
+  // Antispoof/liveness solo con cuadros buenos: girada o con los ojos cerrados
+  // la cara da valores más bajos aunque sea una persona real.
+  const eyesOpen = ear == null || (!t.eyesClosed && ear > t.openBase * BLINK_REOPEN);
+  if (Math.abs(yaw) < MAX_YAW && eyesOpen) {
+    t.frontalFrames += 1;
+    t.realWin.push(face.real ?? 0);
+    t.liveWin.push(face.live ?? 0);
+    if (t.realWin.length > SPOOF_WINDOW) t.realWin.shift();
+    if (t.liveWin.length > SPOOF_WINDOW) t.liveWin.shift();
+  }
   return null;
 }
 
+function median(values) {
+  if (!values.length) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
 export function trackStatus(t) {
-  const enough = t.frontalFrames >= MIN_TRACK_FRAMES;
-  const realAvg = t.frontalFrames ? t.realSum / t.frontalFrames : null;
-  const liveAvg = t.frontalFrames ? t.liveSum / t.frontalFrames : null;
+  const enough = t.realWin.length >= MIN_TRACK_FRAMES;
+  const realAvg = median(t.realWin);
+  const liveAvg = median(t.liveWin);
+  const spoofOk = enough && realAvg >= MIN_REAL && liveAvg >= MIN_LIVE;
+  // Qué pedirle a la persona si no pasa: acercarse, o mejorar la luz.
+  const spoofHint = spoofOk
+    ? null
+    : t.width < CLOSE_FACE_WIDTH
+      ? "Acercate un poco más a la cámara"
+      : "Buscá luz de frente: evitá tener una ventana o luz atrás";
   return {
     tracking: t.frames > 0 && t.missing === 0,
     enough,
     realAvg,
     liveAvg,
-    spoofOk: enough && realAvg >= MIN_REAL && liveAvg >= MIN_LIVE,
+    spoofOk,
+    spoofHint,
     blinks: t.blinks,
     turnedA: t.yawMin < -TURN_YAW,
     turnedB: t.yawMax > TURN_YAW,
     frontal: Math.abs(t.yaw) < MAX_YAW,
+    captureFrontal: Math.abs(t.yaw) < CAPTURE_MAX_YAW && Math.abs(t.pitch) < CAPTURE_MAX_PITCH,
+    // Cuánto se aparta de mirar de frente (0 = de frente). Elige la foto.
+    frontalScore: Math.abs(t.yaw) + Math.abs(t.pitch) + Math.abs(t.roll) / 2,
     eyesOpen: !t.eyesClosed && t.ear != null && t.ear > t.openBase * BLINK_REOPEN,
     ear: t.ear,
     yaw: t.yaw,

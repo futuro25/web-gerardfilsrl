@@ -21,15 +21,20 @@ import {
 // - enroll: registro de un rostro nuevo. stage: null | "dni" | "capture" |
 //   "sending". Pide parpadear y girar la cabeza (en orden al azar) y después
 //   toma ENROLL_SAMPLES capturas de frente.
-// Foto JPEG del cuadro actual de la cámara (sin espejar: como la ve la cámara).
-function snapshot(video) {
-  if (!video?.videoWidth) return Promise.resolve(null);
+// Copia de un cuadro (para guardar el candidato a foto del legajo).
+function cloneCanvas(source) {
   const canvas = document.createElement("canvas");
-  canvas.width = video.videoWidth;
-  canvas.height = video.videoHeight;
-  canvas.getContext("2d").drawImage(video, 0, 0);
-  return new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
+  canvas.width = source.width;
+  canvas.height = source.height;
+  canvas.getContext("2d").drawImage(source, 0, 0);
+  return canvas;
 }
+
+// Foto JPEG (sin espejar: como la ve la cámara).
+const toJpeg = (canvas) =>
+  canvas
+    ? new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9))
+    : Promise.resolve(null);
 
 export default function useFaceKiosk({ enabled, active, onIdentify, onEnrolled, onEnrollError }) {
   const videoRef = useRef(null);
@@ -51,6 +56,7 @@ export default function useFaceKiosk({ enabled, active, onIdentify, onEnrolled, 
   const samplesRef = useRef([]);
   const lastSampleAt = useRef(0);
   const challengeOrder = useRef(["blink", "turn"]);
+  // Candidato a foto del legajo: la captura más de frente. { score, canvas }
   const photoRef = useRef(null);
   const resetAt = useRef(0);
 
@@ -104,8 +110,10 @@ export default function useFaceKiosk({ enabled, active, onIdentify, onEnrolled, 
     };
   }, [enabled]);
 
+  // frame: el cuadro exacto que se analizó (canvas), para que la foto
+  // corresponda a la cara evaluada y no a un instante después.
   const handleFrame = useCallback(
-    (face) => {
+    (face, frame) => {
       const t = trackRef.current;
       const reset = updateTrack(t, face);
       const st = trackStatus(t);
@@ -133,9 +141,9 @@ export default function useFaceKiosk({ enabled, active, onIdentify, onEnrolled, 
               st.turnedA || st.turnedB
                 ? "Ahora girá la cabeza hacia el otro costado"
                 : "Girá la cabeza hacia un costado";
-          } else if (!st.frontal) h = "Mirá de frente a la cámara";
+          } else if (!st.captureFrontal) h = "Mirá de frente a la cámara";
           else if (!st.enough) h = "Quedate quieto un momento";
-          else if (!st.spoofOk) h = "No detectamos una cara real";
+          else if (!st.spoofOk) h = st.spoofHint;
           else if (!st.eyesOpen || !face?.embedding?.length) h = "Mirá de frente a la cámara";
         }
         setHint(h || "Capturando… mirá de frente");
@@ -145,12 +153,15 @@ export default function useFaceKiosk({ enabled, active, onIdentify, onEnrolled, 
         samplesRef.current.push(face.embedding.map(round));
         setSamples(samplesRef.current.length);
         // La primera captura buena (de frente, ojos abiertos) es la foto del legajo.
-        if (samplesRef.current.length === 1) photoRef.current = snapshot(videoRef.current);
+        // La foto del legajo es la captura más de frente de todas.
+        if (frame && (!photoRef.current || st.frontalScore < photoRef.current.score)) {
+          photoRef.current = { score: st.frontalScore, canvas: cloneCanvas(frame) };
+        }
         if (samplesRef.current.length < ENROLL_SAMPLES) return;
 
         setStage("sending");
         Object.assign(t, newTrack());
-        Promise.resolve(photoRef.current)
+        toJpeg(photoRef.current?.canvas)
           .then((photo) => {
             if (!photo) throw new Error("No se pudo tomar la foto. Probá de nuevo");
             return faceEnroll(dniRef.current, samplesRef.current, photo);
@@ -172,7 +183,7 @@ export default function useFaceKiosk({ enabled, active, onIdentify, onEnrolled, 
       if (!st.tracking) h = "Mirá a la cámara para fichar";
       else if (!st.frontal) h = "Mirá hacia la cámara";
       else if (!st.enough) h = "Quedate quieto un momento";
-      else if (!st.spoofOk) h = "No detectamos una cara real";
+      else if (!st.spoofOk) h = st.spoofHint;
       else if (st.blinks < IDENTIFY_BLINKS) h = "Parpadeá para fichar";
       else if (!st.eyesOpen || !face?.embedding?.length) h = "Mirá hacia la cámara";
       setHint(h);
@@ -192,6 +203,7 @@ export default function useFaceKiosk({ enabled, active, onIdentify, onEnrolled, 
     if (status !== "ready") return undefined;
     let stop = false;
     let timer;
+    const frame = document.createElement("canvas");
     const loop = async () => {
       if (stop) return;
       const human = humanRef.current;
@@ -199,8 +211,12 @@ export default function useFaceKiosk({ enabled, active, onIdentify, onEnrolled, 
       const watching = activeRef.current || stageRef.current === "capture";
       if (human && video?.readyState >= 2 && watching && stageRef.current !== "sending") {
         try {
-          const res = await human.detect(video);
-          if (!stop) handleFrame(res.face?.[0]);
+          // Se analiza una copia del cuadro: si hace falta la foto, es esta misma.
+          if (frame.width !== video.videoWidth) frame.width = video.videoWidth;
+          if (frame.height !== video.videoHeight) frame.height = video.videoHeight;
+          frame.getContext("2d").drawImage(video, 0, 0);
+          const res = await human.detect(frame);
+          if (!stop) handleFrame(res.face?.[0], frame);
         } catch (e) {
           console.error("detect", e);
         }

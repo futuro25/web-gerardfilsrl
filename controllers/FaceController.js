@@ -56,23 +56,36 @@ const isActive = (employee) => AttendanceController.isActive(employee);
 
 async function loadFaces() {
   if (cache && Date.now() - cache.at < CACHE_MS) return cache.faces;
-  const { data, error } = await supabase
+  // Dos consultas en vez de un join: así no depende de que Supabase tenga la
+  // relación entre las tablas en su caché de esquema.
+  const { data: templates, error } = await supabase
     .from("employee_face_templates")
-    .select(
-      "employee_id, descriptors, employee:employees (id, first_name, last_name, termination_date, deleted_at)"
-    )
+    .select("employee_id, descriptors")
     .is("deleted_at", null);
   if (error) throw error;
-  const faces = (data || [])
-    .filter((row) => row.employee && !row.employee.deleted_at && isActive(row.employee))
-    .map((row) => ({
-      employee: {
-        id: row.employee.id,
-        first_name: row.employee.first_name,
-        last_name: row.employee.last_name,
-      },
-      descriptors: row.descriptors,
-    }));
+
+  const ids = [...new Set((templates || []).map((t) => t.employee_id))];
+  let employees = [];
+  if (ids.length) {
+    const { data, error: empError } = await supabase
+      .from("employees")
+      .select("id, first_name, last_name, termination_date")
+      .in("id", ids)
+      .is("deleted_at", null);
+    if (empError) throw empError;
+    employees = data || [];
+  }
+  const byId = new Map(employees.filter(isActive).map((e) => [e.id, e]));
+
+  const faces = (templates || [])
+    .filter((t) => byId.has(t.employee_id))
+    .map((t) => {
+      const e = byId.get(t.employee_id);
+      return {
+        employee: { id: e.id, first_name: e.first_name, last_name: e.last_name },
+        descriptors: t.descriptors,
+      };
+    });
   cache = { at: Date.now(), faces };
   return faces;
 }
