@@ -116,8 +116,80 @@ function declaredExitTime(lastInIso, exitTime, now) {
   return exit.toUTC().toISO();
 }
 
-// Sirve para que la pantalla sepa al cargar si el dispositivo está habilitado.
-self.checkKiosk = (req, res) => res.json({ ok: true });
+// Sirve para que la pantalla sepa al cargar si el dispositivo está habilitado
+// y si el PIN necesita la clave de acceso (PIN_KEY).
+// El largo de la clave sirve para dibujar los puntos, como con el PIN.
+self.checkKiosk = (req, res) =>
+  res.json({
+    ok: true,
+    pin_key: Boolean(process.env.PIN_KEY),
+    pin_key_length: process.env.PIN_KEY ? String(process.env.PIN_KEY).length : 0,
+  });
+
+// ---------------------------------------------------------------------------
+// Clave de acceso al PIN. Con PIN_KEY definida, fichar con PIN requiere que
+// alguien autorizado la ingrese antes en la tablet ("Usar PIN"). La clave se
+// cambia por un permiso firmado de corta duración que acompaña al fichaje.
+// ---------------------------------------------------------------------------
+
+const PIN_TOKEN_MS = 3 * 60 * 1000;
+const keyAttempts = new Map(); // ip -> { count, firstAt, lockedUntil }
+
+function signPinToken(payload) {
+  return crypto
+    .createHmac("sha256", `${process.env.PIN_KEY}|${process.env.ATTENDANCE_KIOSK_KEY || ""}`)
+    .update(`pin:${payload}`)
+    .digest("base64url");
+}
+
+function assertPinToken(token) {
+  if (!process.env.PIN_KEY) return;
+  const [exp, sig] = String(token || "").split(".");
+  const expected = exp ? signPinToken(exp) : "";
+  const valid =
+    sig &&
+    sig.length === expected.length &&
+    crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected)) &&
+    Number(exp) > Date.now();
+  if (!valid) throw httpError(403, "Ingresá la clave de acceso para usar el PIN");
+}
+
+self.unlockPin = (req, res) => {
+  const ip = clientIp(req);
+  try {
+    const expectedKey = process.env.PIN_KEY;
+    if (!expectedKey) return res.json({ pin_token: null });
+
+    const entry = keyAttempts.get(ip);
+    if (entry?.lockedUntil && entry.lockedUntil > Date.now()) {
+      const minutes = Math.ceil((entry.lockedUntil - Date.now()) / 60000);
+      throw httpError(
+        429,
+        `Demasiados intentos. Probá de nuevo en ${minutes} minuto${minutes === 1 ? "" : "s"}`
+      );
+    }
+
+    const a = Buffer.from(String(req.body?.key ?? ""));
+    const b = Buffer.from(expectedKey);
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+      const now = Date.now();
+      let next = entry;
+      if (!next || now - next.firstAt > FAILED_WINDOW_MS) {
+        next = { count: 0, firstAt: now, lockedUntil: null };
+      }
+      next.count += 1;
+      if (next.count >= MAX_FAILED_ATTEMPTS) next.lockedUntil = now + LOCKOUT_MS;
+      keyAttempts.set(ip, next);
+      throw httpError(403, "Clave incorrecta");
+    }
+    keyAttempts.delete(ip);
+
+    const exp = String(Date.now() + PIN_TOKEN_MS);
+    res.json({ pin_token: `${exp}.${signPinToken(exp)}` });
+  } catch (e) {
+    return fail(res, e, "attendance unlock pin");
+  }
+};
 
 self.punch = async (req, res) => {
   const ip = clientIp(req);
@@ -130,6 +202,8 @@ self.punch = async (req, res) => {
         `Demasiados intentos. Probá de nuevo en ${minutes} minuto${minutes === 1 ? "" : "s"}`
       );
     }
+
+    assertPinToken(req.body?.pin_token);
 
     const pin = String(req.body?.pin ?? "");
     if (!/^\d{4}$/.test(pin)) throw httpError(400, "El PIN tiene 4 dígitos");
@@ -147,95 +221,107 @@ self.punch = async (req, res) => {
     }
     failedAttempts.delete(ip);
 
-    const { data: last, error: lastError } = await supabase
-      .from("employee_attendance")
-      .select("type, punched_at")
-      .eq("employee_id", employee.id)
-      .is("deleted_at", null)
-      .order("punched_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    if (lastError) throw lastError;
-
-    const now = Date.now();
-    const sinceLast = last ? now - new Date(last.punched_at).getTime() : Infinity;
-    const name = { first_name: employee.first_name, last_name: employee.last_name };
-    const action = req.body?.action || null;
-    const meta = {
-      employee_id: employee.id,
-      ip,
-      user_agent: String(req.headers["user-agent"] || "").slice(0, 300) || null,
-    };
-
-    if (!action && sinceLast < DUPLICATE_WINDOW_MS) {
-      return res.json({
-        duplicate: true,
-        type: last.type,
-        punched_at: last.punched_at,
-        employee: name,
-      });
-    }
-
-    const openIn = last?.type === "in";
-    const situation = !openIn
-      ? "in"
-      : sinceLast < EARLY_OUT_MS
-        ? "early_out"
-        : sinceLast < MAX_SHIFT_MS
-          ? "out"
-          : "missing_out";
-
-    // La confirmación tiene que corresponder a la situación actual: si cambió
-    // entre la pregunta y la respuesta (por ejemplo, fichó en otro dispositivo),
-    // se vuelve a empezar.
-    const expected = {
-      confirm_out: ["early_out"],
-      declare_out: ["missing_out"],
-      skip_out: ["missing_out"],
-    };
-    if (action && !expected[action]?.includes(situation)) {
-      throw httpError(409, "Volvé a ingresar tu PIN");
-    }
-
-    // Egreso a menos de 2 horas del ingreso: probablemente se olvidó de que ya
-    // había fichado. Se pide confirmación antes de guardar.
-    if (situation === "early_out" && action !== "confirm_out") {
-      return res.json({ confirm: "early_out", last_in: last.punched_at, employee: name });
-    }
-
-    // Ingreso abierto hace más de 16 horas: se olvidó de fichar la salida.
-    // Puede declarar a qué hora salió o seguir sin hacerlo (lo corrige un admin).
-    if (situation === "missing_out" && !action) {
-      return res.json({ confirm: "missing_out", last_in: last.punched_at, employee: name });
-    }
-
-    const nowIso = new Date(now).toISOString();
-    const rows = [];
-    let declaredOut = null;
-
-    if (action === "declare_out") {
-      declaredOut = declaredExitTime(last.punched_at, req.body?.exit_time, now);
-      rows.push({ ...meta, type: "out", source: "declared", punched_at: declaredOut });
-    }
-    const type = situation === "early_out" || situation === "out" ? "out" : "in";
-    rows.push({ ...meta, type, source: "kiosk", punched_at: nowIso });
-
-    // Un solo insert: el egreso declarado y el ingreso se guardan juntos o ninguno.
-    const { error: insertError } = await supabase.from("employee_attendance").insert(rows);
-    if (insertError) throw insertError;
-
-    res.json({
-      duplicate: false,
-      type,
-      punched_at: nowIso,
-      declared_out: declaredOut,
-      skipped_out: action === "skip_out",
-      employee: name,
-    });
+    res.json(await registerPunch(req, employee, { method: "pin" }));
   } catch (e) {
     return fail(res, e, "attendance punch");
   }
 };
+
+// Decide si corresponde ingreso o egreso y lo graba. La usan el fichaje con
+// PIN y el fichaje con reconocimiento facial (method = "pin" | "face").
+// Devuelve la respuesta para la pantalla.
+async function registerPunch(req, employee, { method, faceScore = null }) {
+  const ip = clientIp(req);
+  const { data: last, error: lastError } = await supabase
+    .from("employee_attendance")
+    .select("type, punched_at")
+    .eq("employee_id", employee.id)
+    .is("deleted_at", null)
+    .order("punched_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (lastError) throw lastError;
+
+  const now = Date.now();
+  const sinceLast = last ? now - new Date(last.punched_at).getTime() : Infinity;
+  const name = { first_name: employee.first_name, last_name: employee.last_name };
+  const action = req.body?.action || null;
+  const meta = {
+    employee_id: employee.id,
+    ip,
+    user_agent: String(req.headers["user-agent"] || "").slice(0, 300) || null,
+    method,
+    face_score: faceScore,
+  };
+
+  if (!action && sinceLast < DUPLICATE_WINDOW_MS) {
+    return {
+      duplicate: true,
+      type: last.type,
+      punched_at: last.punched_at,
+      employee: name,
+    };
+  }
+
+  const openIn = last?.type === "in";
+  const situation = !openIn
+    ? "in"
+    : sinceLast < EARLY_OUT_MS
+      ? "early_out"
+      : sinceLast < MAX_SHIFT_MS
+        ? "out"
+        : "missing_out";
+
+  // La confirmación tiene que corresponder a la situación actual: si cambió
+  // entre la pregunta y la respuesta (por ejemplo, fichó en otro dispositivo),
+  // se vuelve a empezar.
+  const expected = {
+    confirm_out: ["early_out"],
+    declare_out: ["missing_out"],
+    skip_out: ["missing_out"],
+  };
+  if (action && !expected[action]?.includes(situation)) {
+    throw httpError(409, "Volvé a fichar");
+  }
+
+  // Egreso a menos de 2 horas del ingreso: probablemente se olvidó de que ya
+  // había fichado. Se pide confirmación antes de guardar.
+  if (situation === "early_out" && action !== "confirm_out") {
+    return { confirm: "early_out", last_in: last.punched_at, employee: name };
+  }
+
+  // Ingreso abierto hace más de 16 horas: se olvidó de fichar la salida.
+  // Puede declarar a qué hora salió o seguir sin hacerlo (lo corrige un admin).
+  if (situation === "missing_out" && !action) {
+    return { confirm: "missing_out", last_in: last.punched_at, employee: name };
+  }
+
+  const nowIso = new Date(now).toISOString();
+  const rows = [];
+  let declaredOut = null;
+
+  if (action === "declare_out") {
+    declaredOut = declaredExitTime(last.punched_at, req.body?.exit_time, now);
+    rows.push({ ...meta, type: "out", source: "declared", punched_at: declaredOut });
+  }
+  const type = situation === "early_out" || situation === "out" ? "out" : "in";
+  rows.push({ ...meta, type, source: "kiosk", punched_at: nowIso });
+
+  // Un solo insert: el egreso declarado y el ingreso se guardan juntos o ninguno.
+  const { error: insertError } = await supabase.from("employee_attendance").insert(rows);
+  if (insertError) throw insertError;
+
+  return {
+    duplicate: false,
+    type,
+    punched_at: nowIso,
+    declared_out: declaredOut,
+    skipped_out: action === "skip_out",
+    employee: name,
+  };
+}
+self.registerPunch = registerPunch;
+self.isActive = isActive;
 
 // ---------------------------------------------------------------------------
 // Administración (solapa Asistencia y reporte de horas). Estas rutas cuelgan
@@ -243,7 +329,7 @@ self.punch = async (req, res) => {
 // ---------------------------------------------------------------------------
 
 const PUNCH_COLUMNS =
-  "id, employee_id, type, punched_at, source, username, reason, created_at, deleted_at, deleted_by, deleted_reason";
+  "id, employee_id, type, punched_at, source, method, username, reason, created_at, deleted_at, deleted_by, deleted_reason";
 
 function cleanText(value) {
   const v = String(value ?? "").trim();

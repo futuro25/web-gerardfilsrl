@@ -21,7 +21,8 @@ async function request(path, options = {}) {
     res = await fetch(`${BASE_URL}${path}`, {
       ...options,
       headers: {
-        "Content-Type": "application/json",
+        // Con FormData el navegador arma el Content-Type (multipart) solo.
+        ...(options.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
         "x-kiosk-key": localStorage.getItem(KEY_STORAGE) || "",
       },
     });
@@ -39,6 +40,23 @@ async function request(path, options = {}) {
 
 export const checkKiosk = () => request("/check");
 
-// extra: { action: "confirm_out" | "declare_out" | "skip_out", exit_time: "HH:MM" }
+// Clave de acceso al PIN (PIN_KEY) -> { pin_token } para mandar con punch.
+export const unlockPin = (key) =>
+  request("/pin-unlock", { method: "POST", body: JSON.stringify({ key }) });
+
+// extra: { action: "confirm_out" | "declare_out" | "skip_out", exit_time: "HH:MM", pin_token }
 export const punch = (pin, extra = {}) =>
   request("/punch", { method: "POST", body: JSON.stringify({ pin, ...extra }) });
+
+// --- Reconocimiento facial -------------------------------------------------
+// photo: Blob JPEG de una de las capturas (queda en el legajo).
+export const faceEnroll = (dni, descriptors, photo) => {
+  const body = new FormData();
+  body.append("dni", dni);
+  body.append("descriptors", JSON.stringify(descriptors));
+  body.append("photo", photo, "registro-facial.jpg");
+  return request("/face/enroll", { method: "POST", body });
+};
+// body: { descriptor } o { face_token, action, exit_time } (mismas respuestas que punch)
+export const facePunch = (body) =>
+  request("/face/punch", { method: "POST", body: JSON.stringify(body) });

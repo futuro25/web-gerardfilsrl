@@ -1,19 +1,52 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
+  CameraOff,
+  CheckCircle2,
   Clock,
   Delete,
+  KeyRound,
+  Loader2,
   LogIn,
   LogOut,
   Maximize,
   Minimize,
   MonitorX,
+  ScanFace,
+  UserPlus,
   WifiOff,
 } from "lucide-react";
 import { cn } from "../utils/utils";
-import { checkKiosk, punch, readKioskKey } from "../apis/api.attendance";
+import {
+  checkKiosk,
+  facePunch,
+  punch,
+  readKioskKey,
+  unlockPin,
+} from "../apis/api.attendance";
+import useFaceKiosk from "../hooks/useFaceKiosk";
+import {
+  ENROLL_BLINKS,
+  ENROLL_SAMPLES,
+  MIN_LIVE,
+  MIN_REAL,
+  deg,
+  formatDni,
+  pct,
+} from "../utils/faceLiveness";
+
+// Con ?debug=1 se ven los valores del reconocimiento facial (para calibrar).
+const DEBUG = new URLSearchParams(window.location.search).get("debug") === "1";
+
+const DOSMIL12_LOGO = "https://pub-8df60d5ed0274fa8a9989b2040218ce5.r2.dev/logodosmil12.png";
+
+// El teclado del PIN se cierra solo después de este tiempo sin tocarlo.
+const PIN_IDLE_MS = 30000;
 
 // Pantalla de fichaje para una tablet fija en planta.
+// - Por defecto se ficha con la cara (cámara + prueba de vida). El PIN queda
+//   como alternativa: se despliega con "Usar PIN".
+// - "Registrar nuevo rostro" asocia una cara a un DNI de la tabla de empleados.
 // - No hay ningún <input>: el PIN se carga con el pad propio, así el teclado
 //   nativo de la tablet nunca se abre.
 // - Al completar los 4 dígitos se registra solo; el servidor decide si es
@@ -199,6 +232,16 @@ export default function AttendanceKiosk() {
   const errorTimer = useRef(null);
   const resultTimer = useRef(null);
   const confirmTimer = useRef(null);
+  // Teclado del PIN desplegado (por defecto se ficha con la cara).
+  const [pinOpen, setPinOpen] = useState(false);
+  // Clave de acceso (PIN_KEY) que se pide antes de desplegar el PIN.
+  const [pinKeyRequired, setPinKeyRequired] = useState(false);
+  const [pinKeyLength, setPinKeyLength] = useState(6);
+  const [keyPrompt, setKeyPrompt] = useState(false);
+  const pinTokenRef = useRef(null);
+  const showKeyRef = useRef(false);
+  // Aviso de rostro registrado.
+  const [enrolled, setEnrolled] = useState(null);
 
   useEffect(() => {
     if (!readKioskKey()) {
@@ -208,7 +251,11 @@ export default function AttendanceKiosk() {
     let retry;
     const check = () =>
       checkKiosk()
-        .then(() => setDeviceStatus("ok"))
+        .then((data) => {
+          setPinKeyRequired(Boolean(data.pin_key));
+          if (data.pin_key_length) setPinKeyLength(data.pin_key_length);
+          setDeviceStatus("ok");
+        })
         .catch((e) => {
           if (e.status === 403) return setDeviceStatus("denied");
           // Sin conexión: reintenta solo, así la tablet se recupera sola.
@@ -237,32 +284,57 @@ export default function AttendanceKiosk() {
   }, [cancelConfirm]);
 
   const showError = useCallback(
-    (message) => {
+    (message, ms = ERROR_MS) => {
       clearTimeout(errorTimer.current);
       setError(message);
       setEntry("");
       beep("error");
       navigator.vibrate?.(200);
-      errorTimer.current = setTimeout(() => setError(null), ERROR_MS);
+      errorTimer.current = setTimeout(() => setError(null), ms);
     },
     [setEntry]
   );
 
+  // "Usar PIN": con PIN_KEY primero se pide la clave de acceso.
+  const openPin = useCallback(() => {
+    if (pinKeyRequired) setKeyPrompt(true);
+    else setPinOpen(true);
+  }, [pinKeyRequired]);
+
+  const closePin = useCallback(() => {
+    setPinOpen(false);
+    setKeyPrompt(false);
+    pinTokenRef.current = null;
+    setEntry("");
+  }, [setEntry]);
+
+  // cred: { pin } | { descriptor } (cara) | { face_token } (respuesta a una
+  // pregunta después de reconocer la cara).
   const submit = useCallback(
-    async (pin, extra) => {
+    async (cred, extra) => {
       setBusy(true);
       try {
-        const data = await punch(pin, extra);
+        const data = cred.pin
+          ? await punch(cred.pin, { ...extra, pin_token: pinTokenRef.current })
+          : await facePunch({ ...cred, ...extra });
         setEntry("");
         setError(null);
         if (data.confirm) {
-          setConfirm({ kind: data.confirm, pin, last_in: data.last_in, employee: data.employee });
+          setConfirm({
+            kind: data.confirm,
+            cred: data.face_token ? { face_token: data.face_token } : cred,
+            last_in: data.last_in,
+            employee: data.employee,
+          });
           touchConfirm();
           beep("error");
           return;
         }
         clearTimeout(confirmTimer.current);
         setConfirm(null);
+        // Cada fichaje con PIN necesita la clave de nuevo.
+        setPinOpen(false);
+        pinTokenRef.current = null;
         setResult(data);
         beep(data.duplicate ? "error" : data.type);
         navigator.vibrate?.(data.duplicate ? 200 : 80);
@@ -277,6 +349,11 @@ export default function AttendanceKiosk() {
         }
         clearTimeout(confirmTimer.current);
         setConfirm(null);
+        // Permiso del PIN vencido: vuelve a la cámara.
+        if (cred.pin && e.status === 403) {
+          setPinOpen(false);
+          pinTokenRef.current = null;
+        }
         showError(e.message);
       } finally {
         setBusy(false);
@@ -288,11 +365,54 @@ export default function AttendanceKiosk() {
   const declareOut = useCallback(() => {
     if (!confirm || !isValidTime(entryRef.current)) return;
     const digits = entryRef.current;
-    submit(confirm.pin, {
+    submit(confirm.cred, {
       action: "declare_out",
       exit_time: `${digits.slice(0, 2)}:${digits.slice(2)}`,
     });
   }, [confirm, submit]);
+
+  const enrolledTimer = useRef(null);
+  const closeEnrolled = useCallback(() => {
+    clearTimeout(enrolledTimer.current);
+    setEnrolled(null);
+  }, []);
+
+  const face = useFaceKiosk({
+    enabled: deviceStatus === "ok",
+    active:
+      deviceStatus === "ok" &&
+      !pinOpen &&
+      !keyPrompt &&
+      !result &&
+      !confirm &&
+      !busy &&
+      !error &&
+      !enrolled,
+    onIdentify: (descriptor) => submit({ descriptor }),
+    onEnrolled: (data) => {
+      setEnrolled(data.employee);
+      beep("in");
+      navigator.vibrate?.(80);
+      clearTimeout(enrolledTimer.current);
+      enrolledTimer.current = setTimeout(() => setEnrolled(null), RESULT_MS + 1000);
+    },
+    onEnrollError: (e) => showError(e.message, 5000),
+  });
+  const faceUnavailable = face.status === "error";
+  const enrollStage = face.enroll.stage;
+
+  // El teclado del PIN se cierra solo si nadie lo usa.
+  useEffect(() => {
+    if (!pinOpen || confirm) return undefined;
+    const id = setTimeout(closePin, PIN_IDLE_MS);
+    return () => clearTimeout(id);
+  }, [pinOpen, confirm, entry, closePin]);
+
+  const onKeyUnlocked = useCallback((token) => {
+    pinTokenRef.current = token;
+    setKeyPrompt(false);
+    setPinOpen(true);
+  }, []);
 
   const press = useCallback(
     (key) => {
@@ -310,7 +430,7 @@ export default function AttendanceKiosk() {
       const next = entryRef.current + key;
       setError(null);
       setEntry(next);
-      if (!confirm && next.length === PIN_LENGTH) submit(next);
+      if (!confirm && next.length === PIN_LENGTH) submit({ pin: next });
     },
     [busy, result, confirm, setEntry, submit, touchConfirm]
   );
@@ -318,29 +438,60 @@ export default function AttendanceKiosk() {
   // Teclado físico (útil en una PC o para probar).
   useEffect(() => {
     const onKey = (e) => {
+      // El registro de rostro y la clave de acceso manejan su propio teclado.
+      if (enrollStage || showKeyRef.current) return;
+      if (/^\d$/.test(e.key) && !pinOpen && !confirm && !result) {
+        openPin();
+        return;
+      }
       if (/^\d$/.test(e.key)) press(e.key);
+      else if (e.key === "Escape" && pinOpen && !entryRef.current && !confirm && !result)
+        closePin();
       else if (e.key === "Backspace") press("back");
       else if (e.key === "Enter" && confirm?.kind === "early_out")
-        submit(confirm.pin, { action: "confirm_out" });
+        submit(confirm.cred, { action: "confirm_out" });
       else if (e.key === "Enter" && confirm?.kind === "missing_out") declareOut();
       else if (e.key === "Escape")
         result ? closeResult() : confirm ? cancelConfirm() : press("clear");
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [press, result, confirm, closeResult, cancelConfirm, submit, declareOut]);
+  }, [
+    press,
+    result,
+    confirm,
+    closeResult,
+    cancelConfirm,
+    submit,
+    declareOut,
+    enrollStage,
+    pinOpen,
+    openPin,
+    closePin,
+  ]);
 
   useEffect(
     () => () => {
       clearTimeout(errorTimer.current);
       clearTimeout(resultTimer.current);
       clearTimeout(confirmTimer.current);
+      clearTimeout(enrolledTimer.current);
     },
     []
   );
 
   const padDisabled = busy || deviceStatus !== "ok";
   const missingOut = confirm?.kind === "missing_out";
+  // Sin cámara (o sin permiso) se ficha con PIN (pidiendo la clave si hace falta).
+  const showKey =
+    !enrollStage &&
+    !missingOut &&
+    !pinOpen &&
+    (keyPrompt || (faceUnavailable && pinKeyRequired));
+  showKeyRef.current = showKey;
+  const showPad = !enrollStage && !showKey && (pinOpen || missingOut || faceUnavailable);
+  const showVideo = !faceUnavailable && !showPad && !showKey && enrollStage !== "dni";
+  const faceMessage = enrollStage ? face.hint : error || face.hint;
 
   return (
     <div
@@ -349,6 +500,15 @@ export default function AttendanceKiosk() {
       onContextMenu={(e) => e.preventDefault()}
     >
       <FullscreenButton />
+
+      <header className="shrink-0 flex items-center gap-3 px-6 pt-5">
+        <img
+          src={`${window.location.origin}/logo.png`}
+          alt=""
+          className="size-12 rounded-xl object-cover ring-1 ring-slate-200"
+        />
+        <span className="text-2xl font-semibold tracking-tight text-slate-800">Gerardfil</span>
+      </header>
 
       {deviceStatus === "denied" ? (
         <DeviceDenied />
@@ -363,9 +523,11 @@ export default function AttendanceKiosk() {
               error={error}
               busy={busy}
               onConfirm={declareOut}
-              onSkip={() => submit(confirm.pin, { action: "skip_out" })}
+              onSkip={() => submit(confirm.cred, { action: "skip_out" })}
               onCancel={cancelConfirm}
             />
+          ) : enrollStage ? (
+            <EnrollIntro stage={enrollStage} dni={face.enroll.dni} />
           ) : (
             <div className="flex flex-col items-center landscape:items-start">
               <div className="text-[96px] sm:text-[128px] leading-none font-light tabular-nums tracking-tight">
@@ -375,77 +537,184 @@ export default function AttendanceKiosk() {
             </div>
           )}
 
-          <div className="flex flex-col items-center w-full max-w-[340px]">
-            {!missingOut && (
-              <>
-                <div className="text-lg text-slate-500 h-7">
-                  {error ? (
-                    <span className="text-danger-dark font-semibold">{error}</span>
-                  ) : busy ? (
-                    "Registrando…"
-                  ) : (
-                    "Ingresá tu PIN"
+          <div className="flex flex-col items-center w-full max-w-[420px]">
+            {/* El video queda siempre montado para no cortar la cámara al cambiar de vista. */}
+            <div
+              className={cn(
+                "relative w-full aspect-[4/3] rounded-3xl overflow-hidden bg-slate-900",
+                !showVideo && "hidden"
+              )}
+            >
+              <video
+                ref={face.videoRef}
+                playsInline
+                muted
+                className="absolute inset-0 size-full object-cover -scale-x-100"
+              />
+              <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                <div
+                  className={cn(
+                    "w-[46%] aspect-[3/4] rounded-[50%] border-4 transition-colors",
+                    enrollStage ? "border-sky-400" : busy ? "border-emerald-400" : "border-white/60"
                   )}
+                />
+              </div>
+              {face.status === "loading" && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-slate-900/80 text-white">
+                  <Loader2 className="size-10 animate-spin" />
+                  <span className="text-lg">Preparando la cámara…</span>
+                </div>
+              )}
+              {face.status === "ready" && (faceMessage || busy) && (
+                <div className="absolute bottom-4 inset-x-4 text-center">
+                  <span
+                    className={cn(
+                      "inline-block rounded-full px-5 py-2 text-xl font-medium",
+                      error ? "bg-danger text-white" : "bg-black/60 text-white"
+                    )}
+                  >
+                    {busy ? "Registrando…" : faceMessage}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {showVideo && !enrollStage && (
+              <div className="mt-5 grid grid-cols-2 gap-3 w-full">
+                <BigButton variant="secondary" onPress={openPin} className="h-16 text-xl">
+                  <KeyRound className="size-6" /> Usar PIN
+                </BigButton>
+                <BigButton
+                  variant="secondary"
+                  onPress={() => {
+                    setError(null);
+                    face.enroll.start();
+                  }}
+                  disabled={face.status !== "ready"}
+                  className="h-16 text-xl"
+                >
+                  <UserPlus className="size-6" /> Nuevo rostro
+                </BigButton>
+              </div>
+            )}
+
+            {(enrollStage === "capture" || enrollStage === "sending") && (
+              <EnrollProgress face={face} />
+            )}
+
+            {enrollStage === "dni" && <DniPanel enroll={face.enroll} />}
+
+            {showKey && (
+              <KeyPanel
+                length={pinKeyLength}
+                cameraOff={faceUnavailable}
+                onUnlocked={onKeyUnlocked}
+                onCancel={faceUnavailable ? null : closePin}
+              />
+            )}
+
+            {showPad && (
+              <>
+                {faceUnavailable && !missingOut && (
+                  <div className="mb-4 flex items-center gap-2 text-slate-500">
+                    <CameraOff className="size-5" /> Cámara no disponible: fichá con tu PIN
+                  </div>
+                )}
+                {!missingOut && (
+                  <>
+                    <div className="text-lg text-slate-500 h-7">
+                      {error ? (
+                        <span className="text-danger-dark font-semibold">{error}</span>
+                      ) : busy ? (
+                        "Registrando…"
+                      ) : (
+                        "Ingresá tu PIN"
+                      )}
+                    </div>
+
+                    <div className={cn("flex gap-5 mt-5 mb-8", error && "kiosk-shake")}>
+                      {Array.from({ length: PIN_LENGTH }).map((_, i) => (
+                        <span
+                          key={i}
+                          className={cn(
+                            "size-5 rounded-full border-2 transition-colors duration-100",
+                            error
+                              ? "border-danger bg-danger"
+                              : i < entry.length
+                                ? "border-slate-900 bg-slate-900"
+                                : "border-slate-300 bg-transparent"
+                          )}
+                        />
+                      ))}
+                    </div>
+                  </>
+                )}
+
+                <div className="grid grid-cols-3 gap-4 w-full max-w-[340px]">
+                  {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) => (
+                    <PadKey key={d} onPress={() => press(d)} disabled={padDisabled}>
+                      {d}
+                    </PadKey>
+                  ))}
+                  <PadKey
+                    onPress={() => press("clear")}
+                    disabled={busy || !entry}
+                    variant="ghost"
+                    label="Borrar todo"
+                  >
+                    <span className="text-base font-semibold">Borrar</span>
+                  </PadKey>
+                  <PadKey onPress={() => press("0")} disabled={padDisabled}>
+                    0
+                  </PadKey>
+                  <PadKey
+                    onPress={() => press("back")}
+                    disabled={busy || !entry}
+                    variant="ghost"
+                    label="Borrar último dígito"
+                  >
+                    <Delete className="size-8" strokeWidth={1.75} />
+                  </PadKey>
                 </div>
 
-                <div className={cn("flex gap-5 mt-5 mb-8", error && "kiosk-shake")}>
-                  {Array.from({ length: PIN_LENGTH }).map((_, i) => (
-                    <span
-                      key={i}
-                      className={cn(
-                        "size-5 rounded-full border-2 transition-colors duration-100",
-                        error
-                          ? "border-danger bg-danger"
-                          : i < entry.length
-                            ? "border-slate-900 bg-slate-900"
-                            : "border-slate-300 bg-transparent"
-                      )}
-                    />
-                  ))}
-                </div>
+                {pinOpen && !faceUnavailable && !missingOut && (
+                  <BigButton
+                    variant="ghost"
+                    onPress={closePin}
+                    className="mt-4 h-14 text-xl"
+                  >
+                    <ScanFace className="size-6" /> Fichar con la cara
+                  </BigButton>
+                )}
               </>
             )}
 
-            <div className="grid grid-cols-3 gap-4 w-full">
-              {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) => (
-                <PadKey key={d} onPress={() => press(d)} disabled={padDisabled}>
-                  {d}
-                </PadKey>
-              ))}
-              <PadKey
-                onPress={() => press("clear")}
-                disabled={busy || !entry}
-                variant="ghost"
-                label="Borrar todo"
-              >
-                <span className="text-base font-semibold">Borrar</span>
-              </PadKey>
-              <PadKey onPress={() => press("0")} disabled={padDisabled}>
-                0
-              </PadKey>
-              <PadKey
-                onPress={() => press("back")}
-                disabled={busy || !entry}
-                variant="ghost"
-                label="Borrar último dígito"
-              >
-                <Delete className="size-8" strokeWidth={1.75} />
-              </PadKey>
-            </div>
+            {DEBUG && <FaceDebug face={face} />}
           </div>
         </div>
       )}
+
+      <footer className="shrink-0 flex items-center justify-center gap-2 pb-4 pt-2 text-xs text-slate-400">
+        Desarrollado por
+        <img
+          src={DOSMIL12_LOGO}
+          alt="dosmil12.com"
+          className="h-6 w-auto rounded"
+        />
+      </footer>
 
       {confirm?.kind === "early_out" && (
         <EarlyOutConfirm
           confirm={confirm}
           busy={busy}
-          onConfirm={() => submit(confirm.pin, { action: "confirm_out" })}
+          onConfirm={() => submit(confirm.cred, { action: "confirm_out" })}
           onCancel={cancelConfirm}
         />
       )}
 
       {result && <ResultOverlay result={result} onClose={closeResult} />}
+
+      {enrolled && <EnrolledOverlay employee={enrolled} onClose={closeEnrolled} />}
 
       <style>{`
         @keyframes kiosk-shake {
@@ -459,8 +728,36 @@ export default function AttendanceKiosk() {
           to { transform: scale(1); }
         }
         .kiosk-pop { animation: kiosk-pop 0.18s ease-out; }
+        /* El color del aviso se expande desde el centro en un círculo. */
+        @keyframes kiosk-overlay-in {
+          from { clip-path: circle(0% at 50% 50%); }
+          to { clip-path: circle(75% at 50% 50%); }
+        }
+        .kiosk-overlay { animation: kiosk-overlay-in 0.8s cubic-bezier(0.4, 0, 0.2, 1) both; }
+        @keyframes kiosk-icon-in {
+          0% { opacity: 0; transform: scale(0.4) rotate(-12deg); }
+          60% { opacity: 1; transform: scale(1.12) rotate(0); }
+          100% { transform: scale(1); }
+        }
+        .kiosk-icon { animation: kiosk-icon-in 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.38s both; }
+        @keyframes kiosk-ring-out {
+          0% { opacity: 0.55; transform: scale(0.8); }
+          100% { opacity: 0; transform: scale(2.2); }
+        }
+        .kiosk-ring { animation: kiosk-ring-out 1s ease-out 0.6s both; }
+        @keyframes kiosk-rise-in {
+          from { opacity: 0; transform: translateY(16px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        .kiosk-rise { animation: kiosk-rise-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+        @keyframes kiosk-fade-in {
+          from { opacity: 0; }
+          to { opacity: 1; }
+        }
         @media (prefers-reduced-motion: reduce) {
-          .kiosk-shake, .kiosk-pop { animation: none; }
+          .kiosk-shake, .kiosk-pop, .kiosk-icon, .kiosk-rise { animation: none; }
+          .kiosk-overlay { animation: kiosk-fade-in 0.15s ease-out both; }
+          .kiosk-ring { display: none; }
         }
       `}</style>
     </div>
@@ -605,17 +902,29 @@ function ResultOverlay({ result, onClose }) {
       aria-live="assertive"
       onPointerDown={onClose}
       className={cn(
-        "kiosk-pop absolute inset-0 z-20 flex flex-col items-center justify-center text-center p-8",
+        "kiosk-overlay absolute inset-0 z-20 flex flex-col items-center justify-center text-center p-8",
         theme.bg,
         theme.text
       )}
     >
-      <theme.Icon className="size-24 sm:size-28" strokeWidth={1.5} />
-      <div className="mt-6 text-4xl sm:text-5xl font-bold">{title}</div>
+      <AnimatedIcon Icon={theme.Icon} />
+      <div className="kiosk-rise mt-6 text-4xl sm:text-5xl font-bold" style={{ animationDelay: "520ms" }}>
+        {title}
+      </div>
       {!result.duplicate && (
-        <div className="mt-4 text-7xl sm:text-8xl font-light tabular-nums">{time}</div>
+        <div
+          className="kiosk-rise mt-4 text-7xl sm:text-8xl font-light tabular-nums"
+          style={{ animationDelay: "610ms" }}
+        >
+          {time}
+        </div>
       )}
-      <div className="mt-4 text-2xl sm:text-3xl opacity-90">{subtitle}</div>
+      <div
+        className="kiosk-rise mt-4 text-2xl sm:text-3xl opacity-90"
+        style={{ animationDelay: "700ms" }}
+      >
+        {subtitle}
+      </div>
       {result.declared_out && (
         <div className="mt-6 text-xl opacity-90">
           Tu egreso del {formatShortDate(new Date(result.declared_out))} quedó cargado a las{" "}
@@ -632,7 +941,306 @@ function ResultOverlay({ result, onClose }) {
           {result.employee?.first_name} {result.employee?.last_name}
         </div>
       )}
+
       <div className="absolute bottom-8 text-base opacity-70">Tocá para cerrar</div>
+    </div>
+  );
+}
+
+// Ícono de los avisos: entra con un pequeño rebote y un anillo que se expande.
+function AnimatedIcon({ Icon }) {
+  return (
+    <div className="relative flex items-center justify-center">
+      <span className="kiosk-ring absolute size-24 sm:size-28 rounded-full border-4 border-current" />
+      <Icon className="kiosk-icon relative size-24 sm:size-28" strokeWidth={1.5} />
+    </div>
+  );
+}
+
+function EnrolledOverlay({ employee, onClose }) {
+  return (
+    <div
+      role="status"
+      aria-live="assertive"
+      onPointerDown={onClose}
+      className="kiosk-overlay absolute inset-0 z-20 flex flex-col items-center justify-center text-center p-8 bg-success text-white"
+    >
+      <AnimatedIcon Icon={CheckCircle2} />
+      <div className="kiosk-rise mt-6 text-4xl sm:text-5xl font-bold" style={{ animationDelay: "520ms" }}>
+        Rostro registrado
+      </div>
+      <div className="kiosk-rise mt-4 text-3xl" style={{ animationDelay: "610ms" }}>
+        {employee?.first_name} {employee?.last_name}
+      </div>
+      <div className="kiosk-rise mt-4 text-2xl opacity-90" style={{ animationDelay: "700ms" }}>
+        Desde ahora podés fichar mirando a la cámara
+      </div>
+      <div className="absolute bottom-8 text-base opacity-70">Tocá para cerrar</div>
+    </div>
+  );
+}
+
+// Columna izquierda mientras se registra un rostro.
+function EnrollIntro({ stage, dni }) {
+  return (
+    <div className="flex flex-col items-center landscape:items-start text-center landscape:text-left max-w-md">
+      <UserPlus className="size-14 text-primary" strokeWidth={1.5} />
+      <div className="mt-4 text-4xl font-bold">Registrar nuevo rostro</div>
+      {stage === "dni" ? (
+        <div className="mt-3 text-xl text-slate-500">
+          Ingresá tu DNI. Tiene que estar cargado en tu legajo.
+        </div>
+      ) : (
+        <>
+          <div className="mt-3 text-xl text-slate-500">DNI {formatDni(dni)}</div>
+          <div className="mt-6 text-xl text-slate-600">
+            Seguí las indicaciones de la cámara: parpadear, girar la cabeza y mirar de frente.
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function DniPanel({ enroll }) {
+  const { dni, setDni, startCapture, cancel } = enroll;
+  const valid = dni.length >= 7;
+
+  const press = useCallback(
+    (key) => {
+      if (key === "back") setDni((d) => d.slice(0, -1));
+      else if (key === "clear") setDni("");
+      else setDni((d) => (d.length < 8 ? d + key : d));
+    },
+    [setDni]
+  );
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (/^\d$/.test(e.key)) press(e.key);
+      else if (e.key === "Backspace") press("back");
+      else if (e.key === "Enter" && valid) startCapture();
+      else if (e.key === "Escape") cancel();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [press, valid, startCapture, cancel]);
+
+  return (
+    <div className="flex flex-col items-center w-full max-w-[340px]">
+      <div
+        className={cn(
+          "h-16 text-5xl font-light tabular-nums tracking-tight",
+          dni ? "text-slate-900" : "text-slate-300"
+        )}
+      >
+        {dni ? formatDni(dni) : "DNI"}
+      </div>
+      <div className="mt-4 grid grid-cols-3 gap-4 w-full">
+        {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) => (
+          <PadKey key={d} onPress={() => press(d)}>
+            {d}
+          </PadKey>
+        ))}
+        <PadKey onPress={() => press("clear")} disabled={!dni} variant="ghost" label="Borrar todo">
+          <span className="text-base font-semibold">Borrar</span>
+        </PadKey>
+        <PadKey onPress={() => press("0")}>0</PadKey>
+        <PadKey onPress={() => press("back")} disabled={!dni} variant="ghost" label="Borrar último dígito">
+          <Delete className="size-8" strokeWidth={1.75} />
+        </PadKey>
+      </div>
+      <div className="mt-5 grid grid-cols-2 gap-3 w-full">
+        <BigButton variant="secondary" onPress={cancel} className="h-16 text-xl">
+          Cancelar
+        </BigButton>
+        <BigButton onPress={startCapture} disabled={!valid} className="h-16 text-xl">
+          Continuar
+        </BigButton>
+      </div>
+    </div>
+  );
+}
+
+// Clave de acceso para habilitar el PIN (PIN_KEY). Se valida en el servidor.
+function KeyPanel({ length, cameraOff, onUnlocked, onCancel }) {
+  const [key, setKey] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const keyRef = useRef("");
+  const update = useCallback((value) => {
+    keyRef.current = value;
+    setKey(value);
+  }, []);
+
+  const send = useCallback(async () => {
+    if (keyRef.current.length !== length || busy) return;
+    setBusy(true);
+    try {
+      const data = await unlockPin(keyRef.current);
+      onUnlocked(data.pin_token);
+    } catch (e) {
+      setError(e.message);
+      update("");
+      beep("error");
+      navigator.vibrate?.(200);
+    } finally {
+      setBusy(false);
+    }
+  }, [busy, length, onUnlocked, update]);
+
+  const press = useCallback(
+    (k) => {
+      if (busy) return;
+      setError(null);
+      if (k === "back") update(keyRef.current.slice(0, -1));
+      else if (k === "clear") update("");
+      else if (keyRef.current.length < length) {
+        update(keyRef.current + k);
+        // Como con el PIN: al completar los dígitos se envía sola.
+        if (keyRef.current.length === length) send();
+      }
+    },
+    [busy, length, update, send]
+  );
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (/^\d$/.test(e.key)) press(e.key);
+      else if (e.key === "Backspace") press("back");
+      else if (e.key === "Enter") send();
+      else if (e.key === "Escape") onCancel?.();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [press, send, onCancel]);
+
+  // Si nadie la completa, vuelve a la cámara.
+  useEffect(() => {
+    if (!onCancel) return undefined;
+    const id = setTimeout(onCancel, PIN_IDLE_MS);
+    return () => clearTimeout(id);
+  }, [key, onCancel]);
+
+  return (
+    <div className="flex flex-col items-center w-full max-w-[340px]">
+      {cameraOff && (
+        <div className="mb-4 flex items-center gap-2 text-slate-500">
+          <CameraOff className="size-5" /> Cámara no disponible
+        </div>
+      )}
+      <div className="text-lg text-slate-500 h-7">
+        {error ? (
+          <span className="text-danger-dark font-semibold">{error}</span>
+        ) : busy ? (
+          "Verificando…"
+        ) : (
+          "Clave de acceso para usar el PIN"
+        )}
+      </div>
+      <div className={cn("flex gap-5 mt-5 mb-8", error && "kiosk-shake")}>
+        {Array.from({ length }).map((_, i) => (
+          <span
+            key={i}
+            className={cn(
+              "size-5 rounded-full border-2 transition-colors duration-100",
+              error
+                ? "border-danger bg-danger"
+                : i < key.length
+                  ? "border-slate-900 bg-slate-900"
+                  : "border-slate-300 bg-transparent"
+            )}
+          />
+        ))}
+      </div>
+      <div className="grid grid-cols-3 gap-4 w-full">
+        {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) => (
+          <PadKey key={d} onPress={() => press(d)} disabled={busy}>
+            {d}
+          </PadKey>
+        ))}
+        <PadKey onPress={() => press("clear")} disabled={busy || !key} variant="ghost" label="Borrar todo">
+          <span className="text-base font-semibold">Borrar</span>
+        </PadKey>
+        <PadKey onPress={() => press("0")} disabled={busy}>
+          0
+        </PadKey>
+        <PadKey onPress={() => press("back")} disabled={busy || !key} variant="ghost" label="Borrar último dígito">
+          <Delete className="size-8" strokeWidth={1.75} />
+        </PadKey>
+      </div>
+      <div className={cn("mt-5 grid gap-3 w-full", onCancel ? "grid-cols-2" : "grid-cols-1")}>
+        {onCancel && (
+          <BigButton variant="secondary" onPress={onCancel} className="h-16 text-xl">
+            Cancelar
+          </BigButton>
+        )}
+        <BigButton onPress={send} disabled={busy || key.length !== length} className="h-16 text-xl">
+          Continuar
+        </BigButton>
+      </div>
+    </div>
+  );
+}
+
+function ChecklistItem({ ok, children }) {
+  return (
+    <li className="flex items-center gap-2 text-lg">
+      <CheckCircle2 className={cn("size-6", ok ? "text-success" : "text-slate-300")} />
+      <span className={ok ? "text-slate-900" : "text-slate-500"}>{children}</span>
+    </li>
+  );
+}
+
+function EnrollProgress({ face }) {
+  const { live, enroll } = face;
+  const sending = enroll.stage === "sending";
+  return (
+    <div className="mt-5 w-full flex flex-col gap-4">
+      <ul className="flex flex-col gap-2">
+        {enroll.order.map((c) =>
+          c === "blink" ? (
+            <ChecklistItem key={c} ok={live?.blinks >= ENROLL_BLINKS}>
+              Parpadear ({Math.min(live?.blinks || 0, ENROLL_BLINKS)}/{ENROLL_BLINKS})
+            </ChecklistItem>
+          ) : (
+            <ChecklistItem key={c} ok={live?.turnedA && live?.turnedB}>
+              Girar la cabeza a un lado y al otro
+            </ChecklistItem>
+          )
+        )}
+        <ChecklistItem ok={live?.spoofOk}>Cara real</ChecklistItem>
+        <ChecklistItem ok={enroll.samples >= ENROLL_SAMPLES}>
+          {sending ? "Registrando…" : `Capturas (${enroll.samples}/${ENROLL_SAMPLES})`}
+        </ChecklistItem>
+      </ul>
+      {!sending && (
+        <BigButton variant="secondary" onPress={enroll.cancel} className="h-14 text-xl">
+          Cancelar
+        </BigButton>
+      )}
+    </div>
+  );
+}
+
+// Datos para calibrar el reconocimiento (/fichar?debug=1).
+function FaceDebug({ face }) {
+  const live = face.live;
+  return (
+    <div className="mt-5 w-full rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-600 space-y-3 select-text">
+      <div>
+        <div className="font-medium text-slate-800 mb-1">Cuadro actual</div>
+        {live?.tracking ? (
+          <div className="tabular-nums">
+            real {pct(live.realAvg)} (mín. {pct(MIN_REAL)}) · vivo {pct(live.liveAvg)} (mín.{" "}
+            {pct(MIN_LIVE)}) · parpadeos {live.blinks} · ojos {live.ear?.toFixed(2) ?? "–"} · giro{" "}
+            {deg(live.yaw)}
+          </div>
+        ) : (
+          <div>Sin cara</div>
+        )}
+        {face.loadError && <div className="text-danger-dark">{face.loadError}</div>}
+      </div>
     </div>
   );
 }

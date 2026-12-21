@@ -35,6 +35,7 @@ const PresenceController = require("../controllers/PresenceController.js");
 const AuditLogController = require("../controllers/AuditLogController.js");
 const EmployeeController = require("../controllers/EmployeeController.js");
 const AttendanceController = require("../controllers/AttendanceController.js");
+const FaceController = require("../controllers/FaceController.js");
 
 // USERS
 router.get("/users", (req, res, next) =>
@@ -669,6 +670,8 @@ employeesRouter.delete("/:id/leaves/:leaveId", EmployeeController.deleteEmployee
 employeesRouter.get("/:id/attendance", AttendanceController.getEmployeeAttendance);
 employeesRouter.post("/:id/attendance", AttendanceController.createEmployeeAttendance);
 employeesRouter.delete("/:id/attendance/:punchId", AttendanceController.deleteEmployeeAttendance);
+employeesRouter.get("/:id/face", FaceController.getEmployeeFace);
+employeesRouter.delete("/:id/face", FaceController.deleteEmployeeFace);
 employeesRouter.post("/:id/schedules", AttendanceController.createEmployeeSchedule);
 employeesRouter.delete("/:id/schedules/:scheduleId", AttendanceController.deleteEmployeeSchedule);
 router.use("/employees", employeesRouter);
@@ -677,7 +680,11 @@ router.use("/employees", employeesRouter);
 const attendanceKioskRouter = express.Router();
 attendanceKioskRouter.use(AttendanceController.requireKiosk);
 attendanceKioskRouter.get("/check", AttendanceController.checkKiosk);
+attendanceKioskRouter.post("/pin-unlock", AttendanceController.unlockPin);
 attendanceKioskRouter.post("/punch", AttendanceController.punch);
+// Reconocimiento facial
+attendanceKioskRouter.post("/face/enroll", upload.single("photo"), FaceController.enroll);
+attendanceKioskRouter.post("/face/punch", FaceController.punch);
 router.use("/attendance/kiosk", attendanceKioskRouter);
 
 // CRON (Heroku Scheduler o llamada manual con CRON_SECRET)

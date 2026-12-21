@@ -29,6 +29,7 @@ import {
   fetchEmployeeAttendance,
 } from "../apis/api.employees";
 import ScheduleSection from "./EmployeeScheduleSection";
+import EmployeeFaceSection from "./EmployeeFaceSection";
 import { queryEmployeeAttendanceKey } from "../apis/queryKeys";
 
 // Solapa Asistencia del legajo: jornadas del mes, correcciones manuales y
@@ -36,6 +37,8 @@ import { queryEmployeeAttendanceKey } from "../apis/queryKeys";
 
 const TYPE_LABEL = { in: "Ingreso", out: "Egreso" };
 const SOURCE_LABEL = { manual: "Manual", declared: "Declarado" };
+// Cómo se identificó en la tablet (solo los fichajes del kiosco).
+const METHOD_LABEL = { face: "Rostro", pin: "PIN" };
 
 const LABEL_CLASS = "text-xs font-medium text-slate-600 mb-1 block";
 const FIELD_CLASS =
@@ -135,6 +138,7 @@ export default function EmployeeAttendanceTab({ employeeId, employee }) {
 
   return (
     <div className="flex flex-col gap-4">
+      <EmployeeFaceSection employeeId={employeeId} />
       {!isLoading && !isError && (
         <ScheduleSection
           employeeId={employeeId}
@@ -461,6 +465,14 @@ function PunchCell({ punch, onAnnul, warn }) {
       >
         {formatHour(punch.punched_at)}
       </span>
+      {!source && METHOD_LABEL[punch.method] && (
+        <span
+          title={punch.method === "face" ? "Fichó con reconocimiento facial" : "Fichó con PIN"}
+          className={pill("border-slate-200 bg-slate-50 text-slate-500")}
+        >
+          {METHOD_LABEL[punch.method]}
+        </span>
+      )}
       {source && (
         <span
           title={detail || undefined}

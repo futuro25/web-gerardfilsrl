@@ -78,6 +78,13 @@ export const discardEmployeeUpload = async (key) =>
   parse(await send(`${BASE_URL}/upload/discard`, "POST", { key }), "Error al descartar el archivo");
 
 // Asistencia (fichajes)
+// Rostro para fichar con reconocimiento facial.
+export const fetchEmployeeFace = async (employeeId) =>
+  parse(await send(`${BASE_URL}/${employeeId}/face`, "GET"), "Error al cargar el rostro");
+
+export const deleteEmployeeFace = async (employeeId) =>
+  parse(await send(`${BASE_URL}/${employeeId}/face`, "DELETE"), "Error al eliminar el rostro");
+
 export const fetchEmployeeAttendance = async ({ employeeId, from, to }) =>
   parse(
     await send(`${BASE_URL}/${employeeId}/attendance?from=${from}&to=${to}`, "GET"),

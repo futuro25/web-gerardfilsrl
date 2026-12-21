@@ -21,6 +21,19 @@
         "server.js"
       ],
       "port": 4000
+    },
+    {
+      "name": "client-3101",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "PORT=3101",
+        "BROWSER=none",
+        "yarn",
+        "--cwd",
+        "client",
+        "start"
+      ],
+      "port": 3101
     }
   ]
 }
