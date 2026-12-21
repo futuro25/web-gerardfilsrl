@@ -92,7 +92,7 @@ async function fetchTaxesByCashflowIds(cashflowIds) {
 async function fetchTaxesByDeliveryIds(deliveryIds) {
   if (!deliveryIds.length) return {};
   const { data, error } = await supabase
-    .from("invoice_taxes")
+    .from("taxes_deliveries")
     .select("id, invoice_id, name, amount")
     .in("invoice_id", deliveryIds);
   if (error) throw error;
@@ -117,10 +117,12 @@ function dedupeFiscalRecords(items) {
   };
 
   items.forEach((item) => {
-    const key = invoiceDedupKey(
+    const baseKey = invoiceDedupKey(
       item.supplier?.id ?? item.client?.id,
       item.reference
     );
+    // Una NC puede compartir numeracion con una factura: no se mezclan.
+    const key = baseKey && item.document_type === "NC" ? `NC:${baseKey}` : baseKey;
     if (!key) {
       byKey.set(`${item.source}-${item.id}`, item);
       return;
@@ -159,6 +161,29 @@ function normalizeComprobanteReference(raw, fallbackLetter = "") {
     num = groups[0] || "0";
   }
   return `${letter}${pv.slice(-4).padStart(4, "0")}-${num.slice(-8).padStart(8, "0")}`;
+}
+
+/**
+ * Punto de venta y numero del comprobante, para el Libro IVA Digital.
+ * `reference_valid` es false cuando el numero cargado no alcanza para saberlos
+ * (por ejemplo "B134"): hay que corregirlo con el comprobante en la mano.
+ */
+function withVoucherParts(item) {
+  const raw = String(item.reference || "").trim().toUpperCase();
+  const normalized = normalizeComprobanteReference(raw);
+  const [, pv = "0000", num = "00000000"] = normalized.match(/^[A-Z]?(\d{4})-(\d{8})$/) || [];
+  const letter = (raw.match(/[A-Z]/) || [""])[0];
+  const digits = raw.replace(/\D/g, "");
+  const valid =
+    Boolean(letter) && Number(pv) > 0 && Number(num) > 0 && (digits.length >= 9 || /-/.test(raw));
+  return {
+    ...item,
+    letter,
+    pto_vta: pv,
+    numero: num,
+    reference_normalized: normalized,
+    reference_valid: valid,
+  };
 }
 
 /**
@@ -253,6 +278,55 @@ function roundMoney(value) {
   return Math.round(parseNum(value) * 100) / 100;
 }
 
+/**
+ * Notas de credito de proveedores cargadas en Cashflow como "ingreso" con
+ * categoria NOTA DE CREDITO (el proveedor figura como cliente, con su CUIT).
+ * Son comprobantes de compra: van al Libro IVA Compras restando.
+ */
+async function buildCashflowSupplierCreditNotes(from, to, suppliers) {
+  const { data: rows, error } = await supabase
+    .from("cashflow")
+    .select("id, amount, net_amount, date, reference, provider, category")
+    .eq("type", "INGRESO")
+    .eq("category", "NOTA DE CREDITO")
+    .gte("date", from)
+    .lte("date", to)
+    .is("deleted_at", null);
+  if (error) throw error;
+  if (!rows?.length) return [];
+
+  const { data: clients, error: cliErr } = await supabase
+    .from("clients")
+    .select("id, document_number");
+  if (cliErr) throw cliErr;
+  const digits = (x) => String(x || "").replace(/\D/g, "");
+  const cuitByClient = {};
+  (clients || []).forEach((c) => {
+    cuitByClient[c.id] = digits(c.document_number);
+  });
+  const supplierByCuit = {};
+  (suppliers || []).forEach((s) => {
+    if (digits(s.cuit)) supplierByCuit[digits(s.cuit)] = s;
+  });
+
+  const taxesByCashflow = await fetchTaxesByCashflowIds(rows.map((r) => r.id));
+  return rows.map((cf) => {
+    const total = absMoney(cf.amount);
+    return {
+      id: `cashflow-nc-${cf.id}`,
+      source: "cashflow",
+      document_type: "NC",
+      reference: String(cf.reference || "").trim(),
+      date: cf.date ? String(cf.date).slice(0, 10) : "",
+      total,
+      net_amount: cf.net_amount != null ? absMoney(cf.net_amount) : total,
+      amount: total,
+      taxes: mapTaxes(taxesByCashflow[cf.id] || []),
+      supplier: mapSupplier(supplierByCuit[cuitByClient[+cf.provider]]),
+    };
+  });
+}
+
 async function buildComprasComprobantes(from, to) {
   const { data: suppliers, error: supErr } = await supabase
     .from("suppliers")
@@ -334,11 +408,19 @@ async function buildComprasComprobantes(from, to) {
   // Las NC van aparte del deduplicado de facturas: comparten numeración con
   // ellas por proveedor y se agruparían con una factura del mismo número.
   const creditNoteItems = await buildComprasCreditNotes(from, to, supplierById);
+  const cashflowCreditNotes = await buildCashflowSupplierCreditNotes(
+    from,
+    to,
+    suppliers || []
+  );
 
   return [
     ...dedupeFiscalRecords([...controlItems, ...cashflowItems]),
     ...creditNoteItems,
-  ].sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+    ...cashflowCreditNotes,
+  ]
+    .map(withVoucherParts)
+    .sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
 }
 
 async function buildVentasComprobantes(from, to) {
@@ -355,19 +437,24 @@ async function buildVentasComprobantes(from, to) {
     clientById[c.id] = c;
   });
 
-  const { data: cashflowRows, error: cfErr } = await supabase
+  const { data: cashflowRowsAll, error: cfErr } = await supabase
     .from("cashflow")
-    .select("id, amount, net_amount, date, reference, provider")
+    .select("id, amount, net_amount, date, reference, provider, category")
     .eq("type", "INGRESO")
     .gte("date", from)
     .lte("date", to)
     .is("deleted_at", null);
   if (cfErr) throw cfErr;
+  // Las "NOTA DE CREDITO" de Cashflow son notas recibidas de proveedores: van
+  // al Libro IVA Compras (buildCashflowSupplierCreditNotes), no a Ventas.
+  const cashflowRows = (cashflowRowsAll || []).filter(
+    (r) => r.category !== "NOTA DE CREDITO"
+  );
 
   const { data: deliveryRows, error: delErr } = await supabase
     .from("deliveries")
     .select(
-      "id, client_id, invoice_number, amount, total, due_date, created_at"
+      "*"
     )
     .is("deleted_at", null);
   if (delErr) throw delErr;
@@ -415,6 +502,7 @@ async function buildVentasComprobantes(from, to) {
       return {
         id: `delivery-${d.id}`,
         source: "delivery",
+        document_type: d.document_type === "NC" ? "NC" : undefined,
         reference: String(d.invoice_number).trim(),
         date,
         total,
@@ -425,7 +513,9 @@ async function buildVentasComprobantes(from, to) {
       };
     });
 
-  return dedupeFiscalRecords([...cashflowItems, ...deliveryItems]);
+  return dedupeFiscalRecords([...cashflowItems, ...deliveryItems]).map(
+    withVoucherParts
+  );
 }
 
 module.exports = {

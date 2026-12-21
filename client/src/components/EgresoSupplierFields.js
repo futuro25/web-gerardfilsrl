@@ -13,6 +13,23 @@ import { checkDuplicateSupplierInvoice } from "../apis/api.supplierinvoices";
 import { querySuppliersKey } from "../apis/queryKeys";
 import * as utils from "../utils/utils";
 
+/** Pide confirmacion si el proveedor ya tiene una factura con un numero parecido. */
+function confirmSimilarInvoice(invoiceNumber, similar) {
+  const list = similar
+    .map(
+      (s) =>
+        `• ${s.invoice_number} (${s.source === "cashflow" ? "Cashflow" : "Control"}${
+          s.date ? `, ${utils.formatDate(s.date)}` : ""
+        }${s.total ? `, ${utils.formatAmount(s.total)}` : ""})`
+    )
+    .join("\n");
+  return window.confirm(
+    `El proveedor ya tiene una factura con un número parecido a ${utils.formatInvoiceNumber(
+      invoiceNumber
+    )}:\n\n${list}\n\nSi es la misma factura, cancelá para no cargarla dos veces. ¿Cargarla igual?`
+  );
+}
+
 function concatenateInvoiceNumber(letter, first4, last8) {
   if (!letter || !first4 || !last8) return "";
   return `${letter}${first4}${last8}`;
@@ -119,6 +136,9 @@ const EgresoSupplierFields = forwardRef(function EgresoSupplierFields(
                 ok: false,
                 message: `Ya existe la factura ${utils.formatInvoiceNumber(invoiceNumber)} para este proveedor.`,
               };
+            }
+            if (dup?.similar?.length && !confirmSimilarInvoice(invoiceNumber, dup.similar)) {
+              return { ok: false, message: "Carga cancelada: revisá si la factura ya estaba cargada." };
             }
           } catch (e) {
             console.error(e);

@@ -9,6 +9,24 @@ const {
   invoiceTotal,
 } = require("./invoicePaymentSummary");
 
+/**
+ * Marca de los movimientos que vinieron de Cashflow (services/cashflowMigration).
+ * Son pagos que ya estaban reflejados en el saldo inicial cargado en Control o
+ * que nunca pasaron por Control: no cuentan en el saldo de los bancos.
+ */
+const MIGRATED_RESPONSIBLE = "MIGRACION CASHFLOW";
+
+async function getMigratedMovementIds() {
+  const { data, error } = await supabase
+    .from("account_movements")
+    .select("id")
+    .eq("responsible", MIGRATED_RESPONSIBLE)
+    .is("deleted_at", null);
+
+  if (error) throw error;
+  return (data || []).map((m) => m.id);
+}
+
 /** Egresos sin factura cargados como pendientes de pago. */
 async function getManualPendingMovementIds() {
   const { data, error } = await supabase
@@ -50,6 +68,9 @@ async function getBalanceExcludedMovementIds() {
   const manualPendingIds = await getManualPendingMovementIds();
   manualPendingIds.forEach((id) => excluded.add(id));
 
+  const migratedIds = await getMigratedMovementIds();
+  migratedIds.forEach((id) => excluded.add(id));
+
   return excluded;
 }
 
@@ -66,6 +87,8 @@ function movementCountsInBalance(movement, excludedIds) {
 }
 
 module.exports = {
+  MIGRATED_RESPONSIBLE,
+  getMigratedMovementIds,
   getManualPendingMovementIds,
   getBalanceExcludedMovementIds,
   movementCountsInBalance,

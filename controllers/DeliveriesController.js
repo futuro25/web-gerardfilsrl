@@ -40,11 +40,19 @@ async function insertDeliveryTaxes(deliveryId, taxes) {
   if (!mappedTaxes.length) return [];
 
   const { data, error } = await supabase
-    .from("invoice_taxes")
+    .from("taxes_deliveries")
     .insert(mappedTaxes)
     .select();
   if (error) throw error;
   return data || [];
+}
+
+/** Factura o nota de credito de venta (columna deliveries.document_type). */
+const DOCUMENT_TYPES = new Set(["FACTURA", "NC"]);
+
+function normalizeDocumentType(value) {
+  const v = String(value || "").trim().toUpperCase();
+  return DOCUMENT_TYPES.has(v) ? v : "FACTURA";
 }
 
 self.getDeliveries = async (req, res) => {
@@ -70,7 +78,8 @@ self.getDeliveries = async (req, res) => {
 
     if (error) throw error;
 
-    res.json(data || []);
+    // El formulario lee los impuestos como `taxes`.
+    res.json((data || []).map((d) => ({ ...d, taxes: d.taxes_deliveries || [] })));
   } catch (e) {
     res.json({ error: e.message });
   }
@@ -102,9 +111,14 @@ self.createDelivery = async (req, res) => {
       description: req.body.description || null,
       due_date: req.body.due_date || null,
       type: req.body.type || null,
+      document_type: normalizeDocumentType(req.body.document_type),
       total: req.body.total,
       image_key: req.body.image_key || null,
     };
+
+    if (!delivery.due_date) {
+      return res.status(400).json({ error: "Ingresá la fecha de emisión de la factura" });
+    }
 
     const { data: newDelivery, error } = await supabase
       .from("deliveries")
@@ -163,6 +177,7 @@ self.getDeliveryByIdAndUpdate = async (req, res) => {
       "description",
       "due_date",
       "type",
+      "document_type",
       "total",
       "image_key",
     ];
@@ -170,6 +185,9 @@ self.getDeliveryByIdAndUpdate = async (req, res) => {
     allowed.forEach((key) => {
       if (update[key] !== undefined) patch[key] = update[key];
     });
+    if (patch.document_type !== undefined) {
+      patch.document_type = normalizeDocumentType(patch.document_type);
+    }
 
     const { data: updatedDelivery, error } = await supabase
       .from("deliveries")
@@ -180,7 +198,7 @@ self.getDeliveryByIdAndUpdate = async (req, res) => {
 
     if (error) throw error;
 
-    await supabase.from("invoice_taxes").delete().eq("invoice_id", delivery_id);
+    await supabase.from("taxes_deliveries").delete().eq("invoice_id", delivery_id);
     const newTaxes = await insertDeliveryTaxes(delivery_id, taxes);
 
     await syncDeliveryNoteLink(

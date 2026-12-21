@@ -39,6 +39,7 @@ const ACTION_LABELS = {
   drop: "Baja",
   fix: "Ajuste",
   create: "Alta",
+  migrate: "Migración Cashflow",
 };
 
 const EXPENSE_OPTIONS = [

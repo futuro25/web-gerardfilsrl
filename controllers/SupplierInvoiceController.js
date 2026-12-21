@@ -17,6 +17,7 @@ const {
 } = require("../services/invoicePaymentSummary");
 const {
   findDuplicateSupplierInvoice,
+  findSimilarSupplierInvoices,
   assertNoDuplicateSupplierInvoice,
 } = require("../services/supplierInvoiceDuplicate");
 
@@ -361,9 +362,20 @@ self.checkDuplicateSupplierInvoice = async (req, res) => {
       excludeMovementId,
     });
 
+    // Numeros parecidos (misma factura escrita distinto): solo para avisar.
+    const similar = existing
+      ? []
+      : await findSimilarSupplierInvoices({
+          supplierId,
+          invoiceNumber,
+          excludeInvoiceId,
+          excludeMovementId,
+        });
+
     return res.json({
       duplicate: Boolean(existing),
       existing,
+      similar,
     });
   } catch (e) {
     console.error("checkDuplicateSupplierInvoice", e.message);

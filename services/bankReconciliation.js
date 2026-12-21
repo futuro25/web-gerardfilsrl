@@ -112,10 +112,13 @@ function combos(items, n, start = 0, acc = [], out = []) {
 }
 
 function findCombo(target, cands, maxN = 4) {
-  for (let n = 2; n <= maxN; n++) {
-    for (const c of combos(cands, n)) {
-      const s = c.reduce((a, x) => a + x.amt, 0);
-      if (Math.abs(s - target) < EPS) return c;
+  // Primero suma exacta; si no hay, se acepta hasta $1 de diferencia (centavos).
+  for (const tol of [EPS, 1.0]) {
+    for (let n = 2; n <= maxN; n++) {
+      for (const c of combos(cands, n)) {
+        const s = c.reduce((a, x) => a + x.amt, 0);
+        if (Math.abs(s - target) < tol) return c;
+      }
     }
   }
   return null;

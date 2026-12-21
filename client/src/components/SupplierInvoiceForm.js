@@ -25,6 +25,23 @@ import {
   querySuppliersKey,
 } from "../apis/queryKeys";
 
+/** Pide confirmacion si el proveedor ya tiene una factura con un numero parecido. */
+function confirmSimilarInvoice(invoiceNumber, similar) {
+  const list = similar
+    .map(
+      (s) =>
+        `• ${s.invoice_number} (${s.source === "cashflow" ? "Cashflow" : "Control"}${
+          s.date ? `, ${utils.formatDate(s.date)}` : ""
+        }${s.total ? `, ${utils.formatAmount(s.total)}` : ""})`
+    )
+    .join("\n");
+  return window.confirm(
+    `El proveedor ya tiene una factura con un número parecido a ${utils.formatInvoiceNumber(
+      invoiceNumber
+    )}:\n\n${list}\n\nSi es la misma factura, cancelá para no cargarla dos veces. ¿Cargarla igual?`
+  );
+}
+
 export function getInvoiceTotalAmount(taxes, amount) {
   const totalTaxes = taxes?.reduce((acc, tax) => {
     const taxValue = parseFloat(tax.value) || 0;
@@ -238,6 +255,9 @@ const SupplierInvoiceForm = forwardRef(function SupplierInvoiceForm(
             ok: false,
             message: `Ya existe la factura ${utils.formatInvoiceNumber(invoiceNumber)} para este proveedor.`,
           };
+        }
+        if (dup?.similar?.length && !confirmSimilarInvoice(invoiceNumber, dup.similar)) {
+          return { ok: false, message: "Carga cancelada: revisá si la factura ya estaba cargada." };
         }
       } catch (e) {
         console.error(e);

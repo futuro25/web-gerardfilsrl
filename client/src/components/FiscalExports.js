@@ -3,12 +3,12 @@ import { ArrowLeftIcon, DocumentArrowDownIcon } from "@heroicons/react/24/solid"
 import React from "react";
 import { saveAs } from "file-saver";
 import {
-  formatSupplierCuit,
-  formatClientCuit,
-  getComprobanteTotal,
-  getNetoGravado,
-  getAlicuotaCodeFromRate,
-} from "../utils/fiscalExportFormat";
+  comprasCbteLine,
+  comprasAlicuotaLines,
+  ventasCbteLine,
+  ventasAlicuotaLines,
+  voucherProblems,
+} from "../utils/arcaLibroIva";
 
 const START_YEAR = 2025;
 
@@ -40,17 +40,6 @@ const FiscalExports = () => {
     retenciones: null,
   });
 
-  const formatNumber = (value, length = 15) => {
-    const num = Math.round(Math.abs(value || 0) * 100).toString();
-    return num.padStart(length, "0");
-  };
-
-  const formatDate = (isoDate) => {
-    if (!isoDate) return "00000000";
-    const date = new Date(isoDate);
-    return date.toISOString().slice(0, 10).replace(/-/g, "");
-  };
-
   const pad = (value, length, type = "text") => {
     const str = value?.toString() || "";
     return type === "text"
@@ -73,26 +62,6 @@ const FiscalExports = () => {
     const [y, m, d] = new Date(isoDate).toISOString().slice(0, 10).split("-");
     return `${d}/${m}/${y}`;
   };
-
-  const getTipoComprobante = (ref, documentType) => {
-    const letra = ref?.charAt(0);
-    // Notas de crédito (códigos AFIP): A 003, B 008, C 013.
-    if (documentType === "NC") {
-      if (letra === "A") return "003";
-      if (letra === "B") return "008";
-      if (letra === "C") return "013";
-      return "000";
-    }
-    if (letra === "A") return "001";
-    if (letra === "B") return "006";
-    if (letra === "C") return "011";
-    if (letra === "M") return "112";
-    if (letra === "X") return "099";
-    if (letra === "T") return "081";
-    return "000";
-  };
-
-  const getAlicuotaCode = (valor) => getAlicuotaCodeFromRate(valor);
 
   const fetchComprasAnual = async () => {
     const fromDate = `${selectedYear}-01-01`;
@@ -123,275 +92,70 @@ const FiscalExports = () => {
     });
   };
 
-  const exportComprasCbteTxt = async () => {
-    setLoading((prev) => ({ ...prev, comprasCbte: true }));
+  // Libro IVA Digital: los renglones se arman en utils/arcaLibroIva (largos
+  // fijos de ARCA). Antes de bajar, se listan los comprobantes que no se
+  // pueden informar bien para corregirlos en el sistema.
+  const exportLibroIva = async ({ key, fetcher, book, build, filename }) => {
+    setLoading((prev) => ({ ...prev, [key]: true }));
     try {
-      const data = await fetchComprasAnual();
+      const data = await fetcher();
       if (data.error) throw new Error(data.error);
-
-      const lines = data.map((item) => {
-        const { reference, date, supplier, taxes, document_type } = item;
-
-        const tipoComprobante = getTipoComprobante(reference, document_type);
-        const puntoVenta = reference?.slice(1, 5) || "0000";
-        const numeroComprobante = reference?.slice(6) || "0";
-
-        const cuit = pad(formatSupplierCuit(supplier), 11, "number");
-        const nombre = pad(supplier?.name || "", 30);
-
-        const total = formatNumber(getComprobanteTotal(item));
-        const noGravado = formatNumber(0);
-        const exento = formatNumber(0);
-
-        const iva = taxes?.find((t) => t.name === "IVA")?.amount || 0;
-        const percIVA = taxes?.find((t) => t.name === "PERC IVA")?.amount || 0;
-        const percIIBB = taxes?.find((t) => t.name === "PERC IIBB")?.amount || 0;
-
-        const otrosImpNac = formatNumber(0);
-        const iibb = formatNumber(percIIBB);
-        const muni = formatNumber(0);
-        const internos = formatNumber(0);
-
-        const moneda = "PES";
-        const tipoCambio = "0000100000";
-
-        const cantAlicuotas = "1";
-        const codOperacion = "0";
-        const creditoFiscal = formatNumber(iva);
-        const otrosTributos = formatNumber(percIVA);
-
-        const cuitCorredor = pad("", 11, "number");
-        const nombreCorredor = pad("", 30);
-        const ivaComision = formatNumber(0);
-
-        return [
-          formatDate(date),
-          tipoComprobante,
-          pad(puntoVenta, 5, "number"),
-          pad(numeroComprobante, 20, "number"),
-          "".padEnd(16),
-          "80",
-          pad(cuit, 20, "number"),
-          nombre,
-          total,
-          noGravado,
-          exento,
-          formatNumber(iva),
-          otrosImpNac,
-          iibb,
-          muni,
-          internos,
-          moneda,
-          tipoCambio,
-          cantAlicuotas,
-          codOperacion,
-          creditoFiscal,
-          otrosTributos,
-          cuitCorredor,
-          nombreCorredor,
-          ivaComision,
-        ].join("");
-      });
-
-      const blob = new Blob([lines.join("\n")], {
+      const lines = data.flatMap((item) => [].concat(build(item)));
+      const problems = data
+        .map((item) => ({ item, problems: voucherProblems(item, book) }))
+        .filter((x) => x.problems.length);
+      const blob = new Blob([lines.join("\r\n")], {
         type: "text/plain;charset=utf-8",
       });
-      saveAs(blob, `LIBRO_IVA_DIGITAL_COMPRAS_CBTE_${selectedYear}.txt`);
+      saveAs(blob, filename);
       setResults((prev) => ({
         ...prev,
-        comprasCbte: { success: true, count: data.length },
+        [key]: { success: true, count: lines.length, problems },
       }));
     } catch (error) {
       setResults((prev) => ({
         ...prev,
-        comprasCbte: { success: false, error: error.message },
+        [key]: { success: false, error: error.message },
       }));
     }
-    setLoading((prev) => ({ ...prev, comprasCbte: false }));
+    setLoading((prev) => ({ ...prev, [key]: false }));
   };
 
-  const exportComprasAlicuotasTxt = async () => {
-    setLoading((prev) => ({ ...prev, comprasAlicuotas: true }));
-    try {
-      const data = await fetchComprasAnual();
-      if (data.error) throw new Error(data.error);
+  const exportComprasCbteTxt = () =>
+    exportLibroIva({
+      key: "comprasCbte",
+      fetcher: fetchComprasAnual,
+      book: "compras",
+      build: comprasCbteLine,
+      filename: `LIBRO_IVA_DIGITAL_COMPRAS_CBTE_${selectedYear}.txt`,
+    });
 
-      const lines = data.flatMap((item) => {
-        const { reference, taxes, supplier, document_type } = item;
+  const exportComprasAlicuotasTxt = () =>
+    exportLibroIva({
+      key: "comprasAlicuotas",
+      fetcher: fetchComprasAnual,
+      book: "compras",
+      build: comprasAlicuotaLines,
+      filename: `LIBRO_IVA_DIGITAL_COMPRAS_ALICUOTAS_${selectedYear}.txt`,
+    });
 
-        const tipoComprobante = getTipoComprobante(reference, document_type);
-        const puntoVenta = reference?.slice(1, 5) || "0000";
-        const numeroComprobante = reference?.slice(6) || "0";
+  const exportVentasCbteTxt = () =>
+    exportLibroIva({
+      key: "ventasCbte",
+      fetcher: fetchVentasAnual,
+      book: "ventas",
+      build: ventasCbteLine,
+      filename: `LIBRO_IVA_DIGITAL_VENTAS_CBTE_${selectedYear}.txt`,
+    });
 
-        const tipoDoc = "80";
-        const cuit = pad(formatSupplierCuit(supplier), 11, "number");
-
-        const iva = taxes?.find((t) => t.name === "IVA");
-        if (!iva) return [];
-
-        const impuestoLiquidado = iva.amount;
-        const netoGravado = getNetoGravado(item, impuestoLiquidado);
-        const alicuota = getAlicuotaCode(
-          netoGravado > 0 ? impuestoLiquidado / netoGravado : 0
-        );
-
-        return [
-          tipoComprobante.padStart(3, "0"),
-          pad(puntoVenta, 5, "number"),
-          pad(numeroComprobante, 20, "number"),
-          tipoDoc.padStart(2, "0"),
-          pad(cuit, 20, "number"),
-          formatNumber(netoGravado),
-          alicuota,
-          formatNumber(impuestoLiquidado),
-        ].join("");
-      });
-
-      const blob = new Blob([lines.join("\n")], {
-        type: "text/plain;charset=utf-8",
-      });
-      saveAs(blob, `LIBRO_IVA_DIGITAL_COMPRAS_ALICUOTAS_${selectedYear}.txt`);
-      setResults((prev) => ({
-        ...prev,
-        comprasAlicuotas: { success: true, count: lines.length },
-      }));
-    } catch (error) {
-      setResults((prev) => ({
-        ...prev,
-        comprasAlicuotas: { success: false, error: error.message },
-      }));
-    }
-    setLoading((prev) => ({ ...prev, comprasAlicuotas: false }));
-  };
-
-  const exportVentasCbteTxt = async () => {
-    setLoading((prev) => ({ ...prev, ventasCbte: true }));
-    try {
-      const data = await fetchVentasAnual();
-      if (data.error) throw new Error(data.error);
-
-      const lines = data.map((item) => {
-        const { reference, date, client, taxes } = item;
-
-        const tipoComprobante = getTipoComprobante(reference);
-        const puntoVenta = reference?.slice(1, 5) || "0000";
-        const numeroComprobante = reference?.slice(6) || "0";
-
-        const clientCuit = formatClientCuit(client);
-        const tipoDoc = clientCuit ? "80" : "99";
-        const cuit = pad(clientCuit || client?.id?.toString() || "", 20, "number");
-        const nombre = pad(client?.name || "", 30);
-
-        const total = formatNumber(getComprobanteTotal(item));
-        const noGravado = formatNumber(0);
-        const exento = formatNumber(0);
-
-        const iva = taxes?.find((t) => t.name === "IVA")?.amount || 0;
-        const percIVA = taxes?.find((t) => t.name === "PERC IVA")?.amount || 0;
-
-        const otrosImpNac = formatNumber(percIVA);
-        const iibb = formatNumber(0);
-        const muni = formatNumber(0);
-        const internos = formatNumber(0);
-
-        const moneda = "PES";
-        const tipoCambio = "0000100000";
-
-        const cantAlicuotas = iva > 0 ? "1" : "0";
-        const codOperacion = " ";
-
-        return [
-          formatDate(date),
-          tipoComprobante,
-          pad(puntoVenta, 5, "number"),
-          pad(numeroComprobante, 20, "number"),
-          pad(numeroComprobante, 20, "number"),
-          tipoDoc,
-          cuit,
-          nombre,
-          total,
-          noGravado,
-          formatNumber(0),
-          exento,
-          formatNumber(iva),
-          otrosImpNac,
-          iibb,
-          muni,
-          internos,
-          moneda,
-          tipoCambio,
-          cantAlicuotas,
-          codOperacion,
-          formatNumber(0),
-          formatDate(date),
-        ].join("");
-      });
-
-      const blob = new Blob([lines.join("\n")], {
-        type: "text/plain;charset=utf-8",
-      });
-      saveAs(blob, `LIBRO_IVA_DIGITAL_VENTAS_CBTE_${selectedYear}.txt`);
-      setResults((prev) => ({
-        ...prev,
-        ventasCbte: { success: true, count: data.length },
-      }));
-    } catch (error) {
-      setResults((prev) => ({
-        ...prev,
-        ventasCbte: { success: false, error: error.message },
-      }));
-    }
-    setLoading((prev) => ({ ...prev, ventasCbte: false }));
-  };
-
-  const exportVentasAlicuotasTxt = async () => {
-    setLoading((prev) => ({ ...prev, ventasAlicuotas: true }));
-    try {
-      const data = await fetchVentasAnual();
-      if (data.error) throw new Error(data.error);
-
-      const lines = data.flatMap((item) => {
-        const { reference, taxes } = item;
-
-        const tipoComprobante = getTipoComprobante(reference);
-        const puntoVenta = reference?.slice(1, 5) || "0000";
-        const numeroComprobante = reference?.slice(6) || "0";
-
-        const iva = taxes?.find((t) => t.name === "IVA");
-        if (!iva) return [];
-
-        const impuestoLiquidado = iva.amount;
-        const netoGravado = getNetoGravado(item, impuestoLiquidado);
-        const alicuota = getAlicuotaCode(
-          netoGravado > 0 ? impuestoLiquidado / netoGravado : 0
-        );
-
-        return [
-          tipoComprobante.padStart(3, "0"),
-          pad(puntoVenta, 5, "number"),
-          pad(numeroComprobante, 20, "number"),
-          formatNumber(netoGravado),
-          alicuota,
-          formatNumber(impuestoLiquidado),
-        ].join("");
-      });
-
-      const blob = new Blob([lines.join("\n")], {
-        type: "text/plain;charset=utf-8",
-      });
-      saveAs(blob, `LIBRO_IVA_DIGITAL_VENTAS_ALICUOTAS_${selectedYear}.txt`);
-      setResults((prev) => ({
-        ...prev,
-        ventasAlicuotas: { success: true, count: lines.length },
-      }));
-    } catch (error) {
-      setResults((prev) => ({
-        ...prev,
-        ventasAlicuotas: { success: false, error: error.message },
-      }));
-    }
-    setLoading((prev) => ({ ...prev, ventasAlicuotas: false }));
-  };
+  const exportVentasAlicuotasTxt = () =>
+    exportLibroIva({
+      key: "ventasAlicuotas",
+      fetcher: fetchVentasAnual,
+      book: "ventas",
+      build: ventasAlicuotaLines,
+      filename: `LIBRO_IVA_DIGITAL_VENTAS_ALICUOTAS_${selectedYear}.txt`,
+    });
 
   const exportRetencionesSicore = async () => {
     setLoading((prev) => ({ ...prev, retenciones: true }));
@@ -530,6 +294,21 @@ const FiscalExports = () => {
           </span>
         )}
       </div>
+      {result?.problems?.length > 0 && (
+        <details className="mt-3 text-sm">
+          <summary className="cursor-pointer text-amber-700">
+            {result.problems.length} comprobante(s) para corregir antes de presentar
+          </summary>
+          <ul className="mt-2 max-h-60 overflow-auto text-xs text-gray-600 space-y-1">
+            {result.problems.map(({ item, problems }) => (
+              <li key={item.id}>
+                {String(item.date || "").slice(0, 10)} · {item.reference || "sin número"} ·{" "}
+                {item.supplier?.name || item.client?.name || "—"}: {problems.join(", ")}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </div>
   );
 

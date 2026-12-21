@@ -69,14 +69,18 @@ class ChangeLog {
     if (error) throw error;
   }
 
-  created(table, id) {
-    this.changes.push({ table, id, before: null });
+  /** Fila creada. `hard`: la tabla no tiene deleted_at y deshacer la borra. */
+  created(table, id, { hard = false } = {}) {
+    this.changes.push(hard ? { table, id, before: null, hard_created: true } : { table, id, before: null });
   }
 }
 
 async function undoChanges(changes) {
   for (const ch of [...(changes || [])].reverse()) {
-    if (ch.before === null) {
+    if (ch.before === null && ch.hard_created) {
+      const { error } = await supabase.from(ch.table).delete().eq("id", ch.id);
+      if (error) throw error;
+    } else if (ch.before === null) {
       const { error } = await supabase
         .from(ch.table)
         .update({ deleted_at: now() })
@@ -170,6 +174,26 @@ async function dropCashflowOrder(log, order) {
   for (const pc of pcs) await log.softDelete("paychecks", pc.id);
   const taxes = await selectIds("taxes", "invoice_id", order.cashflow_id);
   for (const t of taxes) await log.hardDelete("taxes", t);
+  // Algunas OPs de Cashflow tambien tenian un movimiento de Control propio
+  // (un cheque cargado a mano). Si ninguna otra OP activa lo usa, se da de baja
+  // con la OP: si no, queda suelto repitiendo el pago que se conserva.
+  const linkedMovementId = order.account_movement_id || order.source_movement_id;
+  if (linkedMovementId) {
+    const users = (
+      await selectIds("payment_orders", "account_movement_id", linkedMovementId, (q) =>
+        q.is("deleted_at", null).neq("id", order.id)
+      )
+    ).concat(
+      await selectIds("payment_orders", "source_movement_id", linkedMovementId, (q) =>
+        q.is("deleted_at", null).neq("id", order.id)
+      )
+    );
+    const mov = await getRow("account_movements", linkedMovementId);
+    if (!users.length && mov && !mov.deleted_at) {
+      await dropMovementCascade(log, linkedMovementId);
+      return "OP de Cashflow, su egreso de Cashflow y el movimiento de Control que la acompañaba";
+    }
+  }
   return "OP de Cashflow y su egreso de Cashflow";
 }
 
@@ -601,4 +625,4 @@ async function undoDecision(id) {
   return { message: "Deshecho" };
 }
 
-module.exports = { runAction, undoDecision, ActionError };
+module.exports = { runAction, undoDecision, ActionError, ChangeLog, undoChanges, saveDecision };

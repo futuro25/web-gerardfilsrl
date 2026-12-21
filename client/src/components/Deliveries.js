@@ -51,6 +51,9 @@ export default function Deliveries() {
   const [deliveryLetter, setDeliveryLetter] = useState("A");
   const [deliveryFirst4, setDeliveryFirst4] = useState("");
   const [deliveryLast8, setDeliveryLast8] = useState("");
+  // Tipo de comprobante y fecha de emision: definen como entra al Libro IVA Ventas.
+  const [documentType, setDocumentType] = useState("FACTURA");
+  const [issueDate, setIssueDate] = useState("");
   const [formSubmitted, setFormSubmitted] = useState(false);
 
   const {
@@ -231,6 +234,9 @@ export default function Deliveries() {
     try {
       setFormSubmitted(true);
 
+      if (!issueDate) {
+        return;
+      }
       if (!deliveryLetter || !deliveryFirst4 || !deliveryLast8) {
         return;
       }
@@ -262,6 +268,8 @@ export default function Deliveries() {
         invoice_number: concatenatedDeliveryNumber,
         delivery_note: selectedDnId,
         type: orderType,
+        document_type: documentType,
+        due_date: issueDate,
         total: getTotalAmount(taxes, data.amount),
         taxes: taxes.filter((t) => t.value !== ""),
       };
@@ -329,6 +337,11 @@ export default function Deliveries() {
       setTaxes([{ type: "IVA", value: "" }]);
     }
 
+    setDocumentType(delivery?.document_type || "FACTURA");
+    setIssueDate(
+      String(delivery?.due_date || delivery?.created_at || "").slice(0, 10)
+    );
+
     if (delivery?.invoice_number) {
       const { letter, first4, last8 } = splitDeliveryNumber(
         delivery.invoice_number
@@ -379,12 +392,16 @@ export default function Deliveries() {
     const delivery =
       data.find((delivery) => delivery.id === deliveryId) || null;
     setSelectedDelivery(delivery);
+    setDocumentType(delivery?.document_type || "FACTURA");
+    setIssueDate(String(delivery?.due_date || delivery?.created_at || "").slice(0, 10));
     setViewOnly(true);
     setStage("CREATE");
   };
 
   const onCreate = () => {
     setSelectedDelivery(null);
+    setDocumentType("FACTURA");
+    setIssueDate("");
     setDeliveryLetter("A");
     setDeliveryFirst4("");
     setDeliveryLast8("");
@@ -398,6 +415,8 @@ export default function Deliveries() {
 
   const onCancel = () => {
     setSelectedDelivery(null);
+    setDocumentType("FACTURA");
+    setIssueDate("");
     setViewOnly(false);
     setIsLoadingSubmit(false);
     setDeliveryLetter("A");
@@ -788,6 +807,46 @@ export default function Deliveries() {
                                         * Todos los campos son obligatorios
                                       </span>
                                     )}
+                                </div>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td>
+                            <div className="p-4 flex flex-col md:flex-row gap-2 md:gap-4 md:items-center">
+                              <label className="text-slate-500 md:w-20 font-bold">
+                                Comprobante:
+                              </label>
+                              {viewOnly ? (
+                                <label className="text-slate-500">
+                                  {documentType === "NC" ? "Nota de crédito" : "Factura"}
+                                  {issueDate ? ` · ${utils.formatDate(issueDate)}` : ""}
+                                </label>
+                              ) : (
+                                <div className="flex flex-col gap-2">
+                                  <div className="flex flex-wrap gap-2 items-center">
+                                    <select
+                                      value={documentType}
+                                      onChange={(e) => setDocumentType(e.target.value)}
+                                      className="rounded border border-slate-200 p-4 text-slate-500"
+                                    >
+                                      <option value="FACTURA">Factura</option>
+                                      <option value="NC">Nota de crédito</option>
+                                    </select>
+                                    <label className="text-slate-500 text-sm">Fecha de emisión</label>
+                                    <input
+                                      type="date"
+                                      value={issueDate}
+                                      onChange={(e) => setIssueDate(e.target.value)}
+                                      className="rounded border border-slate-200 p-4 text-slate-500"
+                                    />
+                                  </div>
+                                  {formSubmitted && !issueDate && (
+                                    <span className="text-red-500 text-sm">
+                                      * Ingresá la fecha de emisión
+                                    </span>
+                                  )}
                                 </div>
                               )}
                             </div>
