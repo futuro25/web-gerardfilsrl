@@ -325,7 +325,21 @@ self.getEmployeeFace = async (req, res) => {
       .is("deleted_at", null)
       .maybeSingle();
     if (error) throw error;
-    res.json({ face: data || null });
+    if (!data) return res.json({ face: null });
+
+    // Foto del registro (en el legajo) con un link temporal para la miniatura.
+    let photoUrl = null;
+    if (data.photo_file_id) {
+      const { data: file, error: fileError } = await supabase
+        .from("employee_files")
+        .select("file_key")
+        .eq("id", data.photo_file_id)
+        .is("deleted_at", null)
+        .maybeSingle();
+      if (fileError) throw fileError;
+      if (file?.file_key) photoUrl = await r2.getPresignedGetUrl(file.file_key, 3600);
+    }
+    res.json({ face: { ...data, photo_url: photoUrl } });
   } catch (e) {
     return fail(res, e, "getEmployeeFace");
   }
