@@ -170,6 +170,31 @@ async function main() {
     return;
   }
 
+  // Reanuda la migracion de egresos cuando el punto 1 y los ingresos ya se
+  // aplicaron (primera corrida del 21/12, que fallo solo en los egresos).
+  if (cmd === "apply-egresos") {
+    if (!confirm || !OUT) throw new Error("Falta --confirm o --out <carpeta del backup>");
+    const plan = await M.planMigration();
+    const income = await M.planIncomeMigration();
+    if (
+      plan.invoices.length !== EXPECTED.invoices ||
+      plan.compensations.length !== EXPECTED.compensations ||
+      plan.skipped.length ||
+      income.sales.length ||
+      income.creditNotes.length
+    ) {
+      throw new Error(`Plan distinto al esperado (${plan.invoices.length} facturas, ${plan.compensations.length} compensaciones, ${income.sales.length} ventas pendientes). No se aplica nada.`);
+    }
+    log("Migración: pasando los egresos de Cashflow a Control…");
+    const mig = await M.runMigration({ user: USER, onProgress: (i, n) => log(`  ${i}/${n}`) });
+    fs.writeFileSync(path.join(OUT, "apply_migration_egresos.json"), JSON.stringify(mig, null, 1));
+    log(`Migración: ${mig.migrated} facturas, ${mig.compensations} compensaciones, ${mig.failed.length} con error.`);
+    if (mig.failed.length) log(mig.failed.slice(0, 5));
+    const after = await measureTo("metrics_after_prod.json");
+    compare("el ensayo", after, JSON.parse(fs.readFileSync(path.join(OUT, "metrics_after_expected.json"), "utf8")));
+    return;
+  }
+
   if (cmd === "undo") {
     if (!confirm || !OUT) throw new Error("Falta --confirm o --out <carpeta del backup>");
     log("Deshaciendo la migración…");
@@ -190,7 +215,7 @@ async function main() {
     return;
   }
 
-  throw new Error("Comando: plan | apply | undo");
+  throw new Error("Comando: plan | apply | apply-egresos | undo");
 }
 
 main().catch((e) => {

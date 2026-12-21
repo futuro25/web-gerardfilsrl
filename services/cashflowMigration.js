@@ -22,9 +22,10 @@
  *     forma de pago NOTA DE CREDITO (neto e IVA discriminados), que es como
  *     Control las informa en el Libro IVA Compras y en la cuenta corriente.
  *
- * Los movimientos creados quedan marcados (responsible = MIGRATED_RESPONSIBLE)
- * y no cuentan en el saldo de los bancos de Control: son pagos anteriores al
- * saldo inicial cargado en Control, o pagos que ya estaban fuera de Control.
+ * Los movimientos creados no cuentan en el saldo de los bancos de Control
+ * (accountMovementBalance.getMigratedMovementIds los toma de las decisiones
+ * "migrate"): son pagos anteriores al saldo inicial cargado en Control, o
+ * pagos que ya estaban fuera de Control.
  *
  * Cada egreso migrado queda como una decision "migrate" en
  * bank_reconciliation_decisions con la copia previa de cada fila tocada:
@@ -33,7 +34,6 @@
 
 const supabase = require("../controllers/db");
 const { ChangeLog, undoChanges, saveDecision } = require("./bankReconciliationActions");
-const { MIGRATED_RESPONSIBLE } = require("./accountMovementBalance");
 
 const DECISIONS_TABLE = "bank_reconciliation_decisions";
 
@@ -161,7 +161,7 @@ function movementPaymentFields(op) {
 async function createControlInvoice(log, cf, amount, op) {
   const movement = await insertRow(log, "account_movements", {
     type: "EGRESO",
-    responsible: MIGRATED_RESPONSIBLE,
+    responsible: "Sin especificar",
     movement_kind: "UNICA VEZ",
     date: day(cf.date),
     amount: round2(amount),

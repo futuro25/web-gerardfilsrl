@@ -116,7 +116,10 @@ function dedupeFiscalRecords(items) {
     return s;
   };
 
-  items.forEach((item) => {
+  // Orden fijo: ante dos registros con el mismo numero y el mismo puntaje, el
+  // libro elige siempre el mismo (no el que la base devuelva primero).
+  const ordered = [...items].sort((a, b) => String(a.id).localeCompare(String(b.id), undefined, { numeric: true }));
+  ordered.forEach((item) => {
     const baseKey = invoiceDedupKey(
       item.supplier?.id ?? item.client?.id,
       item.reference
@@ -459,9 +462,10 @@ async function buildVentasComprobantes(from, to) {
     .is("deleted_at", null);
   if (delErr) throw delErr;
 
+  // due_date es timestamptz ("2025-03-31T00:00:00+00:00"): se compara solo la
+  // fecha, si no las ventas del ultimo dia del mes quedan afuera del libro.
   const filteredDeliveries = (deliveryRows || []).filter((d) => {
-    const date =
-      d.due_date || d.created_at?.slice?.(0, 10) || "";
+    const date = String(d.due_date || d.created_at || "").slice(0, 10);
     return date && date >= from && date <= to;
   });
 
@@ -498,7 +502,7 @@ async function buildVentasComprobantes(from, to) {
       const taxes = mapTaxes(taxesByDelivery[d.id] || []);
       const net = absMoney(d.amount);
       const total = absMoney(d.total ?? d.amount);
-      const date = d.due_date || d.created_at?.slice?.(0, 10) || "";
+      const date = String(d.due_date || d.created_at || "").slice(0, 10);
       return {
         id: `delivery-${d.id}`,
         source: "delivery",
