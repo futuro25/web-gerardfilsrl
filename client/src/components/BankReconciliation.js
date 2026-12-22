@@ -40,6 +40,7 @@ const ACTION_LABELS = {
   fix: "Ajuste",
   create: "Alta",
   migrate: "Migración Cashflow",
+  arca: "Corrección ARCA",
 };
 
 const EXPENSE_OPTIONS = [

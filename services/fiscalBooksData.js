@@ -163,7 +163,8 @@ function normalizeComprobanteReference(raw, fallbackLetter = "") {
     pv = "0";
     num = groups[0] || "0";
   }
-  return `${letter}${pv.slice(-4).padStart(4, "0")}-${num.slice(-8).padStart(8, "0")}`;
+  // El punto de venta puede tener 5 digitos (ej. 11757).
+  return `${letter}${pv.replace(/^0+/, "").slice(-5).padStart(4, "0")}-${num.slice(-8).padStart(8, "0")}`;
 }
 
 /**
@@ -174,7 +175,7 @@ function normalizeComprobanteReference(raw, fallbackLetter = "") {
 function withVoucherParts(item) {
   const raw = String(item.reference || "").trim().toUpperCase();
   const normalized = normalizeComprobanteReference(raw);
-  const [, pv = "0000", num = "00000000"] = normalized.match(/^[A-Z]?(\d{4})-(\d{8})$/) || [];
+  const [, pv = "0000", num = "00000000"] = normalized.match(/^[A-Z]?(\d{4,5})-(\d{8})$/) || [];
   const letter = (raw.match(/[A-Z]/) || [""])[0];
   const digits = raw.replace(/\D/g, "");
   const valid =
