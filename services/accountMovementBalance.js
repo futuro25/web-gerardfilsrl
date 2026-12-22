@@ -13,13 +13,14 @@ const {
  * Movimientos creados por la migracion de Cashflow (services/cashflowMigration).
  * Son pagos que ya estaban reflejados en el saldo inicial cargado en Control o
  * que nunca pasaron por Control: no cuentan en el saldo de los bancos.
- * Se identifican por las decisiones "migrate" vigentes de la conciliacion.
+ * Se identifican por las decisiones "migrate" vigentes de la conciliacion, y
+ * por las "arca" que marcan compras cuyo pago ya figura en otro registro.
  */
 async function getMigratedMovementIds() {
   const { data, error } = await supabase
     .from("bank_reconciliation_decisions")
     .select("record_keys")
-    .eq("action", "migrate")
+    .in("action", ["migrate", "arca"])
     .is("undone_at", null);
 
   if (error) {
@@ -76,6 +77,15 @@ async function getBalanceExcludedMovementIds() {
 
   const manualPendingIds = await getManualPendingMovementIds();
   manualPendingIds.forEach((id) => excluded.add(id));
+
+  // Una factura cancelada con nota de credito no mueve plata.
+  const { data: creditNotes, error: cnErr } = await supabase
+    .from("account_movements")
+    .select("id")
+    .eq("payment_method", "NOTA DE CREDITO")
+    .is("deleted_at", null);
+  if (cnErr) throw cnErr;
+  (creditNotes || []).forEach((m) => excluded.add(m.id));
 
   const migratedIds = await getMigratedMovementIds();
   migratedIds.forEach((id) => excluded.add(id));

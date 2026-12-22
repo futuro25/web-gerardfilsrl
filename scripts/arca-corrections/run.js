@@ -8,6 +8,7 @@
  *   node scripts/arca-corrections/run.js apply --confirm --out <carpeta>
  *   node scripts/arca-corrections/run.js undo  --confirm --out <carpeta>
  *
+ * --plan plan-2.json elige otro plan (por defecto, plan.json).
  * <carpeta> tiene el backup: metrics.js, before.json y after.json (ensayo).
  * `apply` no escribe nada si la base no coincide con la que se ensayo.
  */
@@ -20,6 +21,7 @@ const { applyCorrections, undoCorrections } = require(path.join(ROOT, "services"
 
 const args = process.argv.slice(2);
 const OUT = args.includes("--out") ? path.resolve(args[args.indexOf("--out") + 1]) : null;
+const PLAN = require(path.resolve(__dirname, args.includes("--plan") ? args[args.indexOf("--plan") + 1] : "plan.json"));
 const USER = { id: null, username: "correccion-arca" };
 const KEYS = ["suppliers", "iva_compras", "iva_ventas", "bank_balance_now", "cheques", "pending_invoices", "counts"];
 const read = (f) => JSON.parse(fs.readFileSync(path.join(OUT, f), "utf8"));
@@ -44,14 +46,14 @@ async function main() {
     if (!(await compare("before.json", "before_prod.json"))) {
       throw new Error("La base cambió desde el ensayo. No se aplica nada: repetir el ensayo.");
     }
-    const r = await applyCorrections(require("./plan.json"), { user: USER, onProgress: (s) => console.log("  listo:", s) });
+    const r = await applyCorrections(PLAN, { user: USER, onProgress: (s) => console.log("  listo:", s) });
     fs.writeFileSync(path.join(OUT, "apply.json"), JSON.stringify(r, null, 1));
     console.log(r.ok, "errores:", r.errores.length);
     r.errores.slice(0, 10).forEach((e) => console.log("  ", e.paso, e.error));
     return compare("after.json", "after_prod.json");
   }
   if (cmd === "undo") {
-    console.log(await undoCorrections());
+    console.log(await undoCorrections(PLAN.nota));
     return compare("before.json", "undo_prod.json");
   }
   throw new Error("Comando: check | apply | undo");

@@ -1,0 +1,2046 @@
+{
+ "nota": "ARCA 2",
+ "proveedores_cuit": [
+  {
+   "id": 173,
+   "cuit": "33707366589"
+  }
+ ],
+ "correcciones": [
+  {
+   "tabla": "account_movements",
+   "id": 205,
+   "antes": {
+    "amount": 176423.36
+   },
+   "cambios": {
+    "amount": 179423.36
+   },
+   "motivo": "Casa Hutton: el banco y ARCA dicen $179.423,36"
+  },
+  {
+   "tabla": "payment_orders",
+   "id": 1057,
+   "antes": {
+    "cheque_number": "33396745"
+   },
+   "cambios": {
+    "cheque_number": "33396746"
+   },
+   "motivo": "OP-1056 de H.B.: es parte del cheque 33396746 de $10.000.000"
+  },
+  {
+   "tabla": "paychecks",
+   "id": 221,
+   "antes": {
+    "number": "33396745"
+   },
+   "cambios": {
+    "number": "33396746"
+   },
+   "motivo": "Cheque de la OP-1056 de H.B."
+  },
+  {
+   "tabla": "account_movements",
+   "id": 138,
+   "antes": {
+    "amount": 33039.34
+   },
+   "cambios": {
+    "amount": 33039.35
+   },
+   "motivo": "Personal: el banco debitó $33.039,35"
+  }
+ ],
+ "enganchar": [
+  {
+   "factura": 37,
+   "movimiento": 138
+  }
+ ],
+ "cladd": {
+  "factura_error": 257,
+  "movimiento_cheque": 468,
+  "op_cheque": 851,
+  "factura_pagada": 932,
+  "op_sobra_pagada": 504,
+  "factura_anulada": 746,
+  "op_sobra_anulada": 292,
+  "nc": {
+   "cuit": "30550851268",
+   "nombre": "CLADD INDUSTRIA TEXTIL ARGENTI",
+   "numero": "A105000026522",
+   "fecha": "2025-12-09",
+   "neto": 1455762.23,
+   "iva": 305710.07,
+   "total": 1761472.3
+  }
+ },
+ "compras": [
+  {
+   "cuit": "30715312405",
+   "nombre": "GOZAL S.A.",
+   "numero": "A000300011900",
+   "fecha": "2025-02-28",
+   "neto": 10086509.94,
+   "iva": 2118167.09,
+   "total": 12204677.03,
+   "grupo": "anulada",
+   "nc": {
+    "cuit": "30715312405",
+    "nombre": "GOZAL S.A.",
+    "numero": "A000300000931",
+    "fecha": "2025-02-28",
+    "neto": 10086509.94,
+    "iva": 2118167.09,
+    "total": 12204677.03
+   }
+  },
+  {
+   "cuit": "23314454499",
+   "nombre": "LEON CRISTIAN GUSTAVO",
+   "numero": "C000200000174",
+   "fecha": "2025-03-20",
+   "neto": 148000,
+   "iva": 0,
+   "total": 148000,
+   "grupo": "anulada",
+   "nc": {
+    "cuit": "23314454499",
+    "nombre": "LEON CRISTIAN GUSTAVO",
+    "numero": "C000200000007",
+    "fecha": "2025-03-21",
+    "neto": 148000,
+    "iva": 0,
+    "total": 148000
+   }
+  },
+  {
+   "cuit": "27267262069",
+   "nombre": "CLAUDIA ANDREA CENTURION",
+   "numero": "C000100000401",
+   "fecha": "2025-04-14",
+   "neto": 169500,
+   "iva": 0,
+   "total": 169500,
+   "grupo": "anulada",
+   "nc": {
+    "cuit": "27267262069",
+    "nombre": "CLAUDIA ANDREA CENTURION",
+    "numero": "C000100000003",
+    "fecha": "2025-04-25",
+    "neto": 169500,
+    "iva": 0,
+    "total": 169500
+   }
+  },
+  {
+   "cuit": "20332417674",
+   "nombre": "RAMAYO DASSO KEVIN EZEQUIEL",
+   "numero": "C000300000168",
+   "fecha": "2025-05-16",
+   "neto": 383479.79,
+   "iva": 0,
+   "total": 383479.79,
+   "grupo": "anulada",
+   "nc": {
+    "cuit": "20332417674",
+    "nombre": "RAMAYO DASSO KEVIN EZEQUIEL",
+    "numero": "C000300000009",
+    "fecha": "2025-05-16",
+    "neto": 383479.79,
+    "iva": 0,
+    "total": 383479.79
+   }
+  },
+  {
+   "cuit": "30590360763",
+   "nombre": "CENCOSUD S A",
+   "numero": "A948100003944",
+   "fecha": "2025-07-25",
+   "neto": 71549.59,
+   "iva": 15025.41,
+   "total": 89436.99,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2025-07-25",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30548083156",
+   "nombre": "COTO CENTRO INTEGRAL DE COMERC",
+   "numero": "A218800156451",
+   "fecha": "2025-08-30",
+   "neto": 79566.66,
+   "iva": 16066.35,
+   "total": 95633.01,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2025-08-30",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30710854072",
+   "nombre": "TIMARO SRL",
+   "numero": "A008900111422",
+   "fecha": "2025-09-03",
+   "neto": 119745.1,
+   "iva": 24897.5,
+   "total": 144642.6,
+   "grupo": "anulada",
+   "nc": {
+    "cuit": "30710854072",
+    "nombre": "TIMARO SRL",
+    "numero": "A008900003946",
+    "fecha": "2025-09-12",
+    "neto": 119745.1,
+    "iva": 24897.5,
+    "total": 144642.6
+   }
+  },
+  {
+   "cuit": "30548083156",
+   "nombre": "COTO CENTRO INTEGRAL DE COMERC",
+   "numero": "A218800156791",
+   "fecha": "2025-09-03",
+   "neto": 27827.4,
+   "iva": 5619,
+   "total": 33446.4,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2025-09-03",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30715312405",
+   "nombre": "GOZAL S.A.",
+   "numero": "A000300014230",
+   "fecha": "2025-09-23",
+   "neto": 15306128.56,
+   "iva": 3214287,
+   "total": 18520415.56,
+   "grupo": "anulada",
+   "nc": {
+    "cuit": "30715312405",
+    "nombre": "GOZAL S.A.",
+    "numero": "A000300001120",
+    "fecha": "2025-09-24",
+    "neto": 15306128.56,
+    "iva": 3214287,
+    "total": 18520415.56
+   }
+  },
+  {
+   "cuit": "30605616379",
+   "nombre": "BARPLA SOCIEDAD ANONIMA",
+   "numero": "A000800007907",
+   "fecha": "2025-09-29",
+   "neto": 33471.07,
+   "iva": 7028.93,
+   "total": 40500,
+   "grupo": "anulada",
+   "nc": {
+    "cuit": "30605616379",
+    "nombre": "BARPLA SOCIEDAD ANONIMA",
+    "numero": "A000800001713",
+    "fecha": "2025-09-30",
+    "neto": 33471.07,
+    "iva": 7028.93,
+    "total": 40500
+   }
+  },
+  {
+   "cuit": "30574876474",
+   "nombre": "AUTOPISTAS URBANAS S. A.",
+   "numero": "A502700025976",
+   "fecha": "2025-09-30",
+   "neto": 9568.46,
+   "iva": 1835.24,
+   "total": 11403.7,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2025-09-30",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30663498513",
+   "nombre": "GRUPO CONCESIONARIO DEL OESTE",
+   "numero": "A062906510361",
+   "fecha": "2025-10-01",
+   "neto": 3851.4,
+   "iva": 800.79,
+   "total": 4652.19,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2025-10-01",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30574876474",
+   "nombre": "AUTOPISTAS URBANAS S. A.",
+   "numero": "A502700033798",
+   "fecha": "2025-10-15",
+   "neto": 11016.15,
+   "iva": 2047.24,
+   "total": 13063.39,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2025-10-15",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30663498513",
+   "nombre": "GRUPO CONCESIONARIO DEL OESTE",
+   "numero": "A062906552683",
+   "fecha": "2025-10-16",
+   "neto": 7352.63,
+   "iva": 1528.77,
+   "total": 8881.4,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2025-10-16",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30548083156",
+   "nombre": "COTO CENTRO INTEGRAL DE COMERC",
+   "numero": "A218800160257",
+   "fecha": "2025-10-20",
+   "neto": 96193.18,
+   "iva": 19423.62,
+   "total": 115616.8,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2025-10-20",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "20101608183",
+   "nombre": "JUAN CARLOS VARGAS",
+   "numero": "A000200000436",
+   "fecha": "2025-10-21",
+   "neto": 1919300,
+   "iva": 403053,
+   "total": 2322353,
+   "grupo": "anulada",
+   "nc": {
+    "cuit": "20101608183",
+    "nombre": "JUAN CARLOS VARGAS",
+    "numero": "A000200000025",
+    "fecha": "2025-10-21",
+    "neto": 1919300,
+    "iva": 403053,
+    "total": 2322353
+   }
+  },
+  {
+   "cuit": "30574876474",
+   "nombre": "AUTOPISTAS URBANAS S. A.",
+   "numero": "A502700041479",
+   "fecha": "2025-10-31",
+   "neto": 8262.12,
+   "iva": 1535.43,
+   "total": 9797.55,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2025-10-31",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30663498513",
+   "nombre": "GRUPO CONCESIONARIO DEL OESTE SA",
+   "numero": "A062906597501",
+   "fecha": "2025-11-01",
+   "neto": 4968.79,
+   "iva": 1043.45,
+   "total": 6061.93,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2025-11-01",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30577207190",
+   "nombre": "COORDINACION ECOLOGICA AREA METROPOLITANA SOCIEDAD DEL ESTADO",
+   "numero": "A012600265901",
+   "fecha": "2025-11-15",
+   "neto": 2975.21,
+   "iva": 624.79,
+   "total": 3689.26,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2025-11-15",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30574876474",
+   "nombre": "AUTOPISTAS URBANAS S. A.",
+   "numero": "A502700050293",
+   "fecha": "2025-11-16",
+   "neto": 3595.52,
+   "iva": 755.06,
+   "total": 4818,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2025-11-16",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30663498513",
+   "nombre": "GRUPO CONCESIONARIO DEL OESTE SA",
+   "numero": "A062906641365",
+   "fecha": "2025-11-16",
+   "neto": 8435.44,
+   "iva": 1771.45,
+   "total": 10291.24,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2025-11-16",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30715804812",
+   "nombre": "CORREDORES VIALES SOCIEDAD ANONIMA",
+   "numero": "A070002890796",
+   "fecha": "2025-11-24",
+   "neto": 8735.84,
+   "iva": 1834.52,
+   "total": 10657.72,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2025-11-24",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30577207190",
+   "nombre": "COORDINACION ECOLOGICA AREA METROPOLITANA SOCIEDAD DEL ESTADO",
+   "numero": "A012600297618",
+   "fecha": "2025-11-30",
+   "neto": 1487.6,
+   "iva": 312.4,
+   "total": 1800,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2025-11-30",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30663498513",
+   "nombre": "GRUPO CONCESIONARIO DEL OESTE",
+   "numero": "A062906686459",
+   "fecha": "2025-12-01",
+   "neto": 1400.53,
+   "iva": 291.2,
+   "total": 1691.73,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2025-12-01",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30677237119",
+   "nombre": "AUTOPISTAS DEL SOL S A",
+   "numero": "A071107915634",
+   "fecha": "2025-12-01",
+   "neto": 1867.34,
+   "iva": 388.26,
+   "total": 2255.6,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2025-12-01",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30548083156",
+   "nombre": "COTO CENTRO INTEGRAL DE COMERC",
+   "numero": "A212900152521",
+   "fecha": "2025-12-01",
+   "neto": 285857.93,
+   "iva": 57803.78,
+   "total": 343661.71,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2025-12-01",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30590360763",
+   "nombre": "CENCOSUD S A",
+   "numero": "A933500011192",
+   "fecha": "2025-12-09",
+   "neto": 37650.57,
+   "iva": 7602.52,
+   "total": 45253.09,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2025-12-09",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30590360763",
+   "nombre": "CENCOSUD S A",
+   "numero": "A933300010041",
+   "fecha": "2025-12-12",
+   "neto": 29622.8,
+   "iva": 5981.53,
+   "total": 35604.33,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2025-12-12",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30577207190",
+   "nombre": "COORDINACION ECOLOGICA AREA ME",
+   "numero": "A012600327245",
+   "fecha": "2025-12-15",
+   "neto": 5107.44,
+   "iva": 1041.32,
+   "total": 6148.76,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2025-12-15",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30663498513",
+   "nombre": "GRUPO CONCESIONARIO DEL OESTE",
+   "numero": "A062906729478",
+   "fecha": "2025-12-16",
+   "neto": 7352.72,
+   "iva": 1528.79,
+   "total": 8881.51,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2025-12-16",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30677237119",
+   "nombre": "AUTOPISTAS DEL SOL S A",
+   "numero": "A071107978635",
+   "fecha": "2025-12-16",
+   "neto": 3244.74,
+   "iva": 655.19,
+   "total": 3899.93,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2025-12-16",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30574876474",
+   "nombre": "AUTOPISTAS URBANAS S. A.",
+   "numero": "A502700071859",
+   "fecha": "2025-12-16",
+   "neto": 1212.74,
+   "iva": 231.52,
+   "total": 1444.26,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2025-12-16",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30715804812",
+   "nombre": "CORREDORES VIALES SOCIEDAD ANO",
+   "numero": "A070002961436",
+   "fecha": "2025-12-27",
+   "neto": 3361.21,
+   "iva": 698.87,
+   "total": 4060.08,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2025-12-27",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "20310798879",
+   "nombre": "ARIEL ALEJANDRO LAZOVIC",
+   "numero": "A000200028526",
+   "fecha": "2025-12-29",
+   "neto": 53693.84,
+   "iva": 11275.71,
+   "total": 64969.55,
+   "grupo": "anulada",
+   "nc": {
+    "cuit": "20310798879",
+    "nombre": "LAZOVIC ARIEL ALEJANDRO",
+    "numero": "A000200001230",
+    "fecha": "2026-01-21",
+    "neto": 53693.84,
+    "iva": 11275.71,
+    "total": 64969.55
+   }
+  },
+  {
+   "cuit": "30715667386",
+   "nombre": "DIGITAL SALE S. R. L.",
+   "numero": "A001000028869",
+   "fecha": "2025-12-29",
+   "neto": 16180.58,
+   "iva": 2300.41,
+   "total": 18480.99,
+   "grupo": "anulada",
+   "nc": {
+    "cuit": "30715667386",
+    "nombre": "DIGITAL SALE S. R. L.",
+    "numero": "A001000001631",
+    "fecha": "2026-01-16",
+    "neto": 16180.58,
+    "iva": 2300.41,
+    "total": 18480.99
+   }
+  },
+  {
+   "cuit": "30548083156",
+   "nombre": "COTO CENTRO INTEGRAL DE COMERC",
+   "numero": "A021000520788",
+   "fecha": "2025-12-29",
+   "neto": 73940.98,
+   "iva": 14930.39,
+   "total": 88871.37,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2025-12-29",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30548083156",
+   "nombre": "COTO CENTRO INTEGRAL DE COMERC",
+   "numero": "A021000520795",
+   "fecha": "2025-12-29",
+   "neto": 233410.38,
+   "iva": 47130.94,
+   "total": 280541.32,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2025-12-29",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30590360763",
+   "nombre": "CENCOSUD S A",
+   "numero": "A933100005469",
+   "fecha": "2026-01-06",
+   "neto": 6607.44,
+   "iva": 1387.56,
+   "total": 8259.29,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-01-06",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30677237119",
+   "nombre": "AUTOPISTAS DEL SOL S A",
+   "numero": "A071108044829",
+   "fecha": "2026-01-06",
+   "neto": 1964.42,
+   "iva": 412.53,
+   "total": 2396.59,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-01-06",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30548083156",
+   "nombre": "COTO CENTRO INTEGRAL DE COMERCIALIZACION SOCIEDAD ANONIMA",
+   "numero": "A218800166816",
+   "fecha": "2026-01-11",
+   "neto": 89724.43,
+   "iva": 18842.13,
+   "total": 111674.54,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-01-11",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30677237119",
+   "nombre": "AUTOPISTAS DEL SOL S A",
+   "numero": "A071108107601",
+   "fecha": "2026-01-16",
+   "neto": 693.33,
+   "iva": 145.6,
+   "total": 845.86,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-01-16",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30639453738",
+   "nombre": "TELECOM ARGENTINA SOCIEDAD ANONIMA",
+   "numero": "A893000045943",
+   "fecha": "2026-01-19",
+   "neto": 0,
+   "iva": 0,
+   "total": 0,
+   "grupo": "cero"
+  },
+  {
+   "cuit": "30639453738",
+   "nombre": "TELECOM ARGENTINA SOCIEDAD ANONIMA",
+   "numero": "A395006066277",
+   "fecha": "2026-01-21",
+   "neto": 58183.27,
+   "iva": 12223.32,
+   "total": 72738.2,
+   "grupo": "pagada",
+   "movimiento": 472
+  },
+  {
+   "cuit": "30639453738",
+   "nombre": "TELECOM ARGENTINA SOCIEDAD ANONIMA",
+   "numero": "A395006036888",
+   "fecha": "2026-01-21",
+   "neto": 24158.69,
+   "iva": 5073.33,
+   "total": 29956.78,
+   "grupo": "pagada",
+   "movimiento": 470
+  },
+  {
+   "cuit": "30663498513",
+   "nombre": "GRUPO CONCESIONARIO DEL OESTE",
+   "numero": "A062906859752",
+   "fecha": "2026-02-01",
+   "neto": 3968.13,
+   "iva": 825.06,
+   "total": 4793.19,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-02-01",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30677237119",
+   "nombre": "AUTOPISTAS DEL SOL S A",
+   "numero": "A071108167717",
+   "fecha": "2026-02-01",
+   "neto": 1750.61,
+   "iva": 363.99,
+   "total": 2114.6,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-02-01",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30548083156",
+   "nombre": "COTO CENTRO INTEGRAL DE COMERC",
+   "numero": "A212900157056",
+   "fecha": "2026-02-02",
+   "neto": 206835.2,
+   "iva": 41782.16,
+   "total": 248617.36,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-02-02",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30663498513",
+   "nombre": "GRUPO CONCESIONARIO DEL OESTE",
+   "numero": "A062906901064",
+   "fecha": "2026-02-16",
+   "neto": 5251.93,
+   "iva": 1091.99,
+   "total": 6343.92,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-02-16",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30677237119",
+   "nombre": "AUTOPISTAS DEL SOL S A",
+   "numero": "A071108228023",
+   "fecha": "2026-02-16",
+   "neto": 2523.68,
+   "iva": 509.59,
+   "total": 3033.27,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-02-16",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30677237119",
+   "nombre": "AUTOPISTAS DEL SOL S A",
+   "numero": "B071171757181",
+   "fecha": "2026-02-16",
+   "neto": 699.09,
+   "iva": 0,
+   "total": 699.09,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-02-16",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30663498513",
+   "nombre": "GRUPO CONCESIONARIO DEL OESTE SA",
+   "numero": "A062906943426",
+   "fecha": "2026-03-01",
+   "neto": 1271.09,
+   "iva": 266.93,
+   "total": 1550.73,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-03-01",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30677237119",
+   "nombre": "AUTOPISTAS DEL SOL S A",
+   "numero": "A071108290092",
+   "fecha": "2026-03-02",
+   "neto": 1848.85,
+   "iva": 388.26,
+   "total": 2255.6,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-03-02",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "20308959539",
+   "nombre": "RODINO GUILLERMO JORGE",
+   "numero": "C000100000385",
+   "fecha": "2026-03-03",
+   "neto": 1386000,
+   "iva": 0,
+   "total": 1386000,
+   "grupo": "anulada",
+   "nc": {
+    "cuit": "20308959539",
+    "nombre": "RODINO GUILLERMO JORGE",
+    "numero": "C000100000001",
+    "fecha": "2026-03-03",
+    "neto": 1386000,
+    "iva": 0,
+    "total": 1386000
+   }
+  },
+  {
+   "cuit": "30574876474",
+   "nombre": "AUTOPISTAS URBANAS S. A.",
+   "numero": "A502700142951",
+   "fecha": "2026-03-16",
+   "neto": 14696.55,
+   "iva": 3086.27,
+   "total": 19693.37,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-03-16",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30677237119",
+   "nombre": "AUTOPISTAS DEL SOL S A",
+   "numero": "A071108349374",
+   "fecha": "2026-03-16",
+   "neto": 577.76,
+   "iva": 121.33,
+   "total": 704.87,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-03-16",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30663498513",
+   "nombre": "GRUPO CONCESIONARIO DEL OESTE SA",
+   "numero": "A062906984182",
+   "fecha": "2026-03-16",
+   "neto": 12291.22,
+   "iva": 2581.18,
+   "total": 14995.31,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-03-16",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30548083156",
+   "nombre": "COTO CENTRO INTEGRAL DE COMERCIALIZACION SOCIEDAD ANONIMA",
+   "numero": "A212900159497",
+   "fecha": "2026-03-17",
+   "neto": 289372.07,
+   "iva": 60768.13,
+   "total": 361629.14,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-03-17",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30717837467",
+   "nombre": "TIENDASTAR S.A.",
+   "numero": "A000100000365",
+   "fecha": "2026-03-19",
+   "neto": 1214876.05,
+   "iva": 255123.97,
+   "total": 1470000,
+   "grupo": "anulada",
+   "nc": {
+    "cuit": "30717837467",
+    "nombre": "TIENDASTAR S.A.",
+    "numero": "A000100000025",
+    "fecha": "2026-03-20",
+    "neto": 1214876.05,
+    "iva": 255123.97,
+    "total": 1470000
+   }
+  },
+  {
+   "cuit": "30639453738",
+   "nombre": "TELECOM ARGENTINA SOCIEDAD ANONIMA",
+   "numero": "A395006628670",
+   "fecha": "2026-03-21",
+   "neto": 62012.44,
+   "iva": 13027.45,
+   "total": 77520.38,
+   "grupo": "pagada",
+   "movimiento": 16
+  },
+  {
+   "cuit": "30639453738",
+   "nombre": "TELECOM ARGENTINA SOCIEDAD ANONIMA",
+   "numero": "A395006599351",
+   "fecha": "2026-03-21",
+   "neto": 25745.47,
+   "iva": 5406.56,
+   "total": 31924.38,
+   "grupo": "pagada",
+   "movimiento": 15
+  },
+  {
+   "cuit": "30548083156",
+   "nombre": "COTO CENTRO INTEGRAL DE COMERCIALIZACION SOCIEDAD ANONIMA",
+   "numero": "A218800171961",
+   "fecha": "2026-03-25",
+   "neto": 54494.99,
+   "iva": 11443.95,
+   "total": 68118.74,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-03-25",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30574876474",
+   "nombre": "AUTOPISTAS URBANAS S. A.",
+   "numero": "A502700157531",
+   "fecha": "2026-03-31",
+   "neto": 8616.46,
+   "iva": 1809.45,
+   "total": 11546.04,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-03-31",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30577207190",
+   "nombre": "COORDINACION ECOLOGICA AREA METROPOLITANA SOCIEDAD DEL ESTADO",
+   "numero": "A012600515536",
+   "fecha": "2026-03-31",
+   "neto": 2066.11,
+   "iva": 433.89,
+   "total": 2561.98,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-03-31",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30677237119",
+   "nombre": "AUTOPISTAS DEL SOL S A",
+   "numero": "A084000006967",
+   "fecha": "2026-04-01",
+   "neto": 1971.88,
+   "iva": 414.1,
+   "total": 2405.7,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-04-01",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30663498513",
+   "nombre": "GRUPO CONCESIONARIO DEL OESTE SA",
+   "numero": "A075800016296",
+   "fecha": "2026-04-01",
+   "neto": 6244.26,
+   "iva": 1311.31,
+   "total": 7618.01,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-04-01",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30677237119",
+   "nombre": "AUTOPISTAS DEL SOL S A",
+   "numero": "A084000070165",
+   "fecha": "2026-04-16",
+   "neto": 1643.22,
+   "iva": 345.08,
+   "total": 2004.73,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-04-16",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30719231191",
+   "nombre": "AUTOVIA DEL MERCOSUR",
+   "numero": "A001500013087",
+   "fecha": "2026-04-20",
+   "neto": 3118.79,
+   "iva": 654.95,
+   "total": 3773.74,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-04-20",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30639453738",
+   "nombre": "TELECOM ARGENTINA SOCIEDAD ANONIMA",
+   "numero": "A395006908172",
+   "fecha": "2026-04-21",
+   "neto": 64180.17,
+   "iva": 13482.67,
+   "total": 80230.04,
+   "grupo": "pagada",
+   "movimiento": 139
+  },
+  {
+   "cuit": "30719231191",
+   "nombre": "AUTOVIA DEL MERCOSUR",
+   "numero": "A001500032042",
+   "fecha": "2026-04-29",
+   "neto": 3118.79,
+   "iva": 654.95,
+   "total": 3773.74,
+   "grupo": "anulada",
+   "nc": {
+    "cuit": "30719231191",
+    "nombre": "AUTOVIA DEL MERCOSUR",
+    "numero": "B001500017591",
+    "fecha": "2026-04-29",
+    "neto": 3773.74,
+    "iva": 0,
+    "total": 3773.74
+   }
+  },
+  {
+   "cuit": "30677237119",
+   "nombre": "AUTOPISTAS DEL SOL S A",
+   "numero": "A084000134114",
+   "fecha": "2026-05-01",
+   "neto": 1971.89,
+   "iva": 414.09,
+   "total": 2405.7,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-05-01",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30548083156",
+   "nombre": "COTO CENTRO INTEGRAL DE COMERCIALIZACION SOCIEDAD ANONIMA",
+   "numero": "A218800175548",
+   "fecha": "2026-05-12",
+   "neto": 94871.08,
+   "iva": 19922.92,
+   "total": 118588.84,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-05-12",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30577207190",
+   "nombre": "COORDINACION ECOLOGICA AREA METROPOLITANA SOCIEDAD DEL ESTADO",
+   "numero": "A012600599347",
+   "fecha": "2026-05-15",
+   "neto": 4958.68,
+   "iva": 1041.32,
+   "total": 6148.76,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-05-15",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30677237119",
+   "nombre": "AUTOPISTAS DEL SOL S A",
+   "numero": "A084000196306",
+   "fecha": "2026-05-16",
+   "neto": 1807.55,
+   "iva": 379.59,
+   "total": 2205.22,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-05-16",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30663498513",
+   "nombre": "GRUPO CONCESIONARIO DEL OESTE SA",
+   "numero": "A075800146936",
+   "fecha": "2026-05-16",
+   "neto": 10680.99,
+   "iva": 2243.01,
+   "total": 13030.81,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-05-16",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30548083156",
+   "nombre": "COTO CENTRO INTEGRAL DE COMERCIALIZACION SOCIEDAD ANONIMA",
+   "numero": "A212900163685",
+   "fecha": "2026-05-26",
+   "neto": 218036.89,
+   "iva": 45787.75,
+   "total": 272452.45,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-05-26",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "27220627506",
+   "nombre": "MOSCOLONI FABIANA ALEJANDRA",
+   "numero": "C000100000565",
+   "fecha": "2026-05-29",
+   "neto": 950000,
+   "iva": 0,
+   "total": 950000,
+   "grupo": "anulada",
+   "nc": {
+    "cuit": "27220627506",
+    "nombre": "MOSCOLONI FABIANA ALEJANDRA",
+    "numero": "C000100000012",
+    "fecha": "2026-05-29",
+    "neto": 950000,
+    "iva": 0,
+    "total": 950000
+   }
+  },
+  {
+   "cuit": "30719231191",
+   "nombre": "AUTOVIA DEL MERCOSUR",
+   "numero": "A001500059517",
+   "fecha": "2026-05-31",
+   "neto": 3163.41,
+   "iva": 664.31,
+   "total": 3827.72,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-05-31",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30677237119",
+   "nombre": "AUTOPISTAS DEL SOL S A",
+   "numero": "A084000260189",
+   "fecha": "2026-06-01",
+   "neto": 1643.22,
+   "iva": 345.08,
+   "total": 2004.73,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-06-01",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30663498513",
+   "nombre": "GRUPO CONCESIONARIO DEL OESTE SA",
+   "numero": "A075800191724",
+   "fecha": "2026-06-01",
+   "neto": 7723.16,
+   "iva": 1621.87,
+   "total": 9422.26,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-06-01",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30719231191",
+   "nombre": "AUTOVIA DEL MERCOSUR",
+   "numero": "A001500067598",
+   "fecha": "2026-06-16",
+   "neto": 7780.7,
+   "iva": 1633.94,
+   "total": 9414.64,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-06-16",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30663498513",
+   "nombre": "GRUPO CONCESIONARIO DEL OESTE",
+   "numero": "A075800234196",
+   "fecha": "2026-06-16",
+   "neto": 995.8,
+   "iva": 207.05,
+   "total": 1202.85,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-06-16",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30677237119",
+   "nombre": "AUTOPISTAS DEL SOL S A",
+   "numero": "A084000322681",
+   "fecha": "2026-06-16",
+   "neto": 5810.47,
+   "iva": 1173.27,
+   "total": 6983.74,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-06-16",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30525517094",
+   "nombre": "CASA HUTTON S. A. U.",
+   "numero": "A002400064819",
+   "fecha": "2026-06-19",
+   "neto": 149037.15,
+   "iva": 30386.21,
+   "total": 179423.36,
+   "grupo": "pagada",
+   "movimiento": 205
+  },
+  {
+   "cuit": "30574876474",
+   "nombre": "AUTOPISTAS URBANAS S. A.",
+   "numero": "A502700260959",
+   "fecha": "2026-06-30",
+   "neto": 10835.57,
+   "iva": 2013.68,
+   "total": 12849.25,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-06-30",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30663498513",
+   "nombre": "GRUPO CONCESIONARIO DEL OESTE",
+   "numero": "A075800277758",
+   "fecha": "2026-07-01",
+   "neto": 1991.61,
+   "iva": 414.09,
+   "total": 2405.7,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-07-01",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30548083156",
+   "nombre": "COTO CENTRO INTEGRAL DE COMERC",
+   "numero": "A212900166252",
+   "fecha": "2026-07-06",
+   "neto": 271750.43,
+   "iva": 54121.44,
+   "total": 325871.87,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-07-06",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30709776564",
+   "nombre": "PROSEGUR ACTIVA ARGENTINA SA",
+   "numero": "A001201994446",
+   "fecha": "2026-07-08",
+   "neto": 162772.28,
+   "iva": 33348.47,
+   "total": 196120.75,
+   "grupo": "pagada",
+   "movimiento": 329
+  },
+  {
+   "cuit": "33707366589",
+   "nombre": "FEDERACION PATRONAL SEGUROS S.",
+   "numero": "A001800003669",
+   "fecha": "2026-07-08",
+   "neto": 434895.74,
+   "iva": 86471.44,
+   "total": 521367.18,
+   "grupo": "banco_seguro",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "DEBITO AUTOMATICO",
+    "fecha": "2026-07-08",
+    "detalle": "Pago ya registrado en los débitos del banco"
+   }
+  },
+  {
+   "cuit": "30719231191",
+   "nombre": "AUTOVIA DEL MERCOSUR",
+   "numero": "A001500082241",
+   "fecha": "2026-07-16",
+   "neto": 7780.7,
+   "iva": 1633.94,
+   "total": 9414.64,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-07-16",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30663498513",
+   "nombre": "GRUPO CONCESIONARIO DEL OESTE",
+   "numero": "A075800319306",
+   "fecha": "2026-07-16",
+   "neto": 6063.5,
+   "iva": 1242.28,
+   "total": 7305.78,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-07-16",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30677237119",
+   "nombre": "AUTOPISTAS DEL SOL S A",
+   "numero": "A084000445524",
+   "fecha": "2026-07-16",
+   "neto": 3417.9,
+   "iva": 690.15,
+   "total": 4108.05,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-07-16",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30663498513",
+   "nombre": "GRUPO CONCESIONARIO DEL OESTE SA",
+   "numero": "A075800362116",
+   "fecha": "2026-08-01",
+   "neto": 3615.11,
+   "iva": 759.17,
+   "total": 4464.66,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-08-01",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30677237119",
+   "nombre": "AUTOPISTAS DEL SOL S A",
+   "numero": "A084000507513",
+   "fecha": "2026-08-01",
+   "neto": 3615.11,
+   "iva": 759.17,
+   "total": 4573.11,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-08-01",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30709776564",
+   "nombre": "PROSEGUR ACTIVA ARGENTINA SA",
+   "numero": "A001101945544",
+   "fecha": "2026-08-07",
+   "neto": 163328.1,
+   "iva": 34298.9,
+   "total": 201710.18,
+   "grupo": "pagada",
+   "movimiento": 564
+  },
+  {
+   "cuit": "30719231191",
+   "nombre": "AUTOVIA DEL MERCOSUR",
+   "numero": "A001500098544",
+   "fecha": "2026-08-16",
+   "neto": 3890.35,
+   "iva": 816.97,
+   "total": 4707.32,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-08-16",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30677237119",
+   "nombre": "AUTOPISTAS DEL SOL S A",
+   "numero": "A084000569336",
+   "fecha": "2026-08-16",
+   "neto": 4436.72,
+   "iva": 931.71,
+   "total": 5612.45,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-08-16",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30548083156",
+   "nombre": "COTO CENTRO INTEGRAL DE COMERCIALIZACION SOCIEDAD ANONIMA",
+   "numero": "A218800182619",
+   "fecha": "2026-08-17",
+   "neto": 94961.98,
+   "iva": 19942.02,
+   "total": 120126.91,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-08-17",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "33707366589",
+   "nombre": "FEDERACION PATRONAL SEGUROS S. A. U.",
+   "numero": "A003700007476",
+   "fecha": "2026-08-18",
+   "neto": 344177.36,
+   "iva": 72277.25,
+   "total": 444564.94,
+   "grupo": "banco_seguro",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "DEBITO AUTOMATICO",
+    "fecha": "2026-08-18",
+    "detalle": "Pago ya registrado en los débitos del banco"
+   }
+  },
+  {
+   "cuit": "30715804812",
+   "nombre": "CORREDORES VIALES SOCIEDAD ANONIMA",
+   "numero": "A010415031641",
+   "fecha": "2026-08-29",
+   "neto": 4958.68,
+   "iva": 1041.32,
+   "total": 6123.97,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-08-29",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30500001735",
+   "nombre": "BANCO DE GALICIA Y BUENOS AIRES S. A.",
+   "numero": "A200500081281",
+   "fecha": "2026-08-31",
+   "neto": 633944.28,
+   "iva": 75258.15,
+   "total": 709202.43,
+   "grupo": "banco_seguro",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "DEBITO AUTOMATICO",
+    "fecha": "2026-08-31",
+    "detalle": "Pago ya registrado en los débitos del banco"
+   }
+  },
+  {
+   "cuit": "30719231191",
+   "nombre": "AUTOVIA DEL MERCOSUR",
+   "numero": "A001500106365",
+   "fecha": "2026-08-31",
+   "neto": 12866.71,
+   "iva": 2702.01,
+   "total": 15568.72,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-08-31",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "33999242109",
+   "nombre": "BANCO DE LA PROVINCIA DE BUENOS AIRES",
+   "numero": "C000200104349",
+   "fecha": "2026-08-31",
+   "neto": 27775.67,
+   "iva": 0,
+   "total": 27775.67,
+   "grupo": "banco_seguro",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "DEBITO AUTOMATICO",
+    "fecha": "2026-08-31",
+    "detalle": "Pago ya registrado en los débitos del banco"
+   }
+  },
+  {
+   "cuit": "30663498513",
+   "nombre": "GRUPO CONCESIONARIO DEL OESTE SA",
+   "numero": "A075800449210",
+   "fecha": "2026-09-01",
+   "neto": 1971.89,
+   "iva": 414.09,
+   "total": 2385.98,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-09-01",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30548083156",
+   "nombre": "COTO CENTRO INTEGRAL DE COMERCIALIZACION SOCIEDAD ANONIMA",
+   "numero": "A212900169636",
+   "fecha": "2026-09-01",
+   "neto": 218836.87,
+   "iva": 45955.74,
+   "total": 276795.66,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-09-01",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30677237119",
+   "nombre": "AUTOPISTAS DEL SOL S A",
+   "numero": "A084000633512",
+   "fecha": "2026-09-01",
+   "neto": 9859.38,
+   "iva": 2070.47,
+   "total": 12472.11,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-09-01",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "27220627506",
+   "nombre": "MOSCOLONI FABIANA ALEJANDRA",
+   "numero": "C000100000606",
+   "fecha": "2026-09-02",
+   "neto": 1009135,
+   "iva": 0,
+   "total": 1009135,
+   "grupo": "anulada",
+   "nc": {
+    "cuit": "27220627506",
+    "nombre": "MOSCOLONI FABIANA ALEJANDRA",
+    "numero": "C000100000020",
+    "fecha": "2026-09-07",
+    "neto": 1009135,
+    "iva": 0,
+    "total": 1009135
+   }
+  },
+  {
+   "cuit": "30639453738",
+   "nombre": "TELECOM ARGENTINA SOCIEDAD ANONIMA",
+   "numero": "A366000000786",
+   "fecha": "2026-09-04",
+   "neto": 0,
+   "iva": 0,
+   "total": 0,
+   "grupo": "cero"
+  },
+  {
+   "cuit": "30718553519",
+   "nombre": "AUTOPISTA PROVINCIAL AP 01 BRIGADIER GENERAL ESTANISLAO LOPEZ FIDEICOMISO",
+   "numero": "C004102160720",
+   "fecha": "2026-09-24",
+   "neto": 12800,
+   "iva": 0,
+   "total": 12800,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-09-24",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "23222165644",
+   "nombre": "LILLO MARIA NELLY",
+   "numero": "C000100000018",
+   "fecha": "2026-09-25",
+   "neto": 287000,
+   "iva": 0,
+   "total": 287000,
+   "grupo": "pagada",
+   "pago": {
+    "metodo": "TRANSFERENCIA",
+    "banco": "GALICIA",
+    "fecha": "2026-09-25"
+   }
+  },
+  {
+   "cuit": "20942083530",
+   "nombre": "VILCHEZ YAMUNAQUE JUAN MERCEDES",
+   "numero": "A000400001679",
+   "fecha": "2026-09-29",
+   "neto": 70247.95,
+   "iva": 14752.07,
+   "total": 85000,
+   "grupo": "pagada",
+   "pago": {
+    "metodo": "TRANSFERENCIA",
+    "banco": "GALICIA",
+    "fecha": "2026-09-29"
+   }
+  },
+  {
+   "cuit": "30500001735",
+   "nombre": "BANCO DE GALICIA Y BUENOS AIRES S. A.",
+   "numero": "A200600116843",
+   "fecha": "2026-09-30",
+   "neto": 88800,
+   "iva": 18648,
+   "total": 107448,
+   "grupo": "banco_seguro",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "DEBITO AUTOMATICO",
+    "fecha": "2026-09-30",
+    "detalle": "Pago ya registrado en los débitos del banco"
+   }
+  },
+  {
+   "cuit": "33999242109",
+   "nombre": "BANCO DE LA PROVINCIA DE BUENOS AIRES",
+   "numero": "C000200435850",
+   "fecha": "2026-09-30",
+   "neto": 304228.9,
+   "iva": 0,
+   "total": 304228.9,
+   "grupo": "banco_seguro",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "DEBITO AUTOMATICO",
+    "fecha": "2026-09-30",
+    "detalle": "Pago ya registrado en los débitos del banco"
+   }
+  },
+  {
+   "cuit": "30663498513",
+   "nombre": "GRUPO CONCESIONARIO DEL OESTE SA",
+   "numero": "A075800536973",
+   "fecha": "2026-10-01",
+   "neto": 5915.61,
+   "iva": 1242.28,
+   "total": 7311.7,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-10-01",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30711732280",
+   "nombre": "B.A.N. TEXTIL S.R.L.",
+   "numero": "A000200003204",
+   "fecha": "2026-10-01",
+   "neto": 1552000,
+   "iva": 325920,
+   "total": 1877920,
+   "grupo": "anulada",
+   "nc": {
+    "cuit": "30711732280",
+    "nombre": "B.A.N. TEXTIL S.R.L.",
+    "numero": "A000200000133",
+    "fecha": "2026-10-05",
+    "neto": 1552000,
+    "iva": 325920,
+    "total": 1877920
+   }
+  },
+  {
+   "cuit": "30677237119",
+   "nombre": "AUTOPISTAS DEL SOL S A",
+   "numero": "A084000759960",
+   "fecha": "2026-10-01",
+   "neto": 1807.55,
+   "iva": 379.59,
+   "total": 2187.14,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-10-01",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "27165819905",
+   "nombre": "BONANNO FABIANA BLANCA",
+   "numero": "C000400000456",
+   "fecha": "2026-10-14",
+   "neto": 1263519,
+   "iva": 0,
+   "total": 1263519,
+   "grupo": "anulada",
+   "nc": {
+    "cuit": "27165819905",
+    "nombre": "BONANNO FABIANA BLANCA",
+    "numero": "C000400000005",
+    "fecha": "2026-10-14",
+    "neto": 1263519,
+    "iva": 0,
+    "total": 1263519
+   }
+  },
+  {
+   "cuit": "30577207190",
+   "nombre": "COORDINACION ECOLOGICA AREA METROPOLITANA SOCIEDAD DEL ESTADO",
+   "numero": "A012600878582",
+   "fecha": "2026-10-15",
+   "neto": 2892.56,
+   "iva": 607.44,
+   "total": 3586.78,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-10-15",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30663498513",
+   "nombre": "GRUPO CONCESIONARIO DEL OESTE SA",
+   "numero": "A075800579876",
+   "fecha": "2026-10-16",
+   "neto": 3615.11,
+   "iva": 759.17,
+   "total": 4468.27,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-10-16",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30719231191",
+   "nombre": "AUTOVIA DEL MERCOSUR",
+   "numero": "A001500130273",
+   "fecha": "2026-10-16",
+   "neto": 4488.18,
+   "iva": 942.52,
+   "total": 5430.7,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-10-16",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30677237119",
+   "nombre": "AUTOPISTAS DEL SOL S A",
+   "numero": "A084000821865",
+   "fecha": "2026-10-16",
+   "neto": 985.94,
+   "iva": 207.05,
+   "total": 1192.99,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-10-16",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "30500001735",
+   "nombre": "BANCO DE GALICIA Y BUENOS AIRES S. A.",
+   "numero": "A200500152756",
+   "fecha": "2026-10-31",
+   "neto": 569848.84,
+   "iva": 106261.48,
+   "total": 676110.32,
+   "grupo": "banco_seguro",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "DEBITO AUTOMATICO",
+    "fecha": "2026-10-31",
+    "detalle": "Pago ya registrado en los débitos del banco"
+   }
+  },
+  {
+   "cuit": "30719231191",
+   "nombre": "AUTOVIA DEL MERCOSUR",
+   "numero": "A001500138539",
+   "fecha": "2026-10-31",
+   "neto": 13464.54,
+   "iva": 2827.56,
+   "total": 16292.1,
+   "grupo": "consumo",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "TARJETA DE CREDITO",
+    "fecha": "2026-10-31",
+    "detalle": "Consumo pagado en el momento"
+   }
+  },
+  {
+   "cuit": "33999242109",
+   "nombre": "BANCO DE LA PROVINCIA DE BUENOS AIRES",
+   "numero": "C000200565012",
+   "fecha": "2026-10-31",
+   "neto": 38400,
+   "iva": 0,
+   "total": 38400,
+   "grupo": "banco_seguro",
+   "solo_libro": true,
+   "pago": {
+    "metodo": "DEBITO AUTOMATICO",
+    "fecha": "2026-10-31",
+    "detalle": "Pago ya registrado en los débitos del banco"
+   }
+  }
+ ]
+}

@@ -215,17 +215,180 @@ const units = {
   },
 };
 
+/** Proveedor por CUIT; si no existe se crea en la misma decision que la compra. */
+async function supplierIdByCuit(log, x) {
+  const { data, error } = await supabase.from("suppliers").select("*").is("deleted_at", null).order("id", { ascending: true });
+  if (error) throw error;
+  const s = (data || []).find((r) => digits(r.cuit) === x.cuit);
+  if (s) return s.id;
+  const created = await insert(log, "suppliers", {
+    name: x.nombre,
+    last_name: x.nombre,
+    fantasy_name: x.nombre,
+    cuit: x.cuit,
+    tax_regime: x.numero.startsWith("C") ? "MONOTRIBUTISTA" : "RESPONSABLE INSCRIPTO",
+  });
+  return created.id;
+}
+
+/** La factura toma como pago un movimiento que ya estaba cargado suelto. */
+async function attachMovement(log, invoice, movementId, date, ctx) {
+  const mov = await active("account_movements", movementId);
+  if ((await rows("payment_orders", "account_movement_id", movementId)).length) {
+    throw new Error(`El movimiento #${movementId} ya tiene una OP`);
+  }
+  const paid = round2(mov.amount);
+  await log.update("account_movements", movementId, { expense_category: "FACTURA", date, supplier_id: null });
+  await log.update("supplier_invoices", invoice.id, {
+    account_movement_id: movementId,
+    image_key: invoice.image_key || mov.image_key || null,
+    // Un centavo de redondeo no puede dejar la factura pendiente.
+    ...(Math.abs(paid - invoice.total) <= 1 ? { total: paid } : {}),
+  });
+  ctx.order += 1;
+  return insert(log, "payment_orders", {
+    order_number: `OP-${String(ctx.order).padStart(4, "0")}`,
+    supplier_id: invoice.supplier_id,
+    supplier_invoice_id: invoice.id,
+    account_movement_id: movementId,
+    payment_method: mov.payment_method === "TRANSFERENCIA" ? "TRANSFERENCIA" : "DEBITO AUTOMATICO",
+    amount: paid,
+    payment_date: String(mov.date).slice(0, 10),
+    description: mov.description,
+    bank: mov.bank,
+  });
+}
+
+function creditNoteOrder(ctx, invoice, nc) {
+  ctx.order += 1;
+  return {
+    order_number: `OP-${String(ctx.order).padStart(4, "0")}`,
+    supplier_id: invoice.supplier_id,
+    supplier_invoice_id: invoice.id,
+    account_movement_id: invoice.account_movement_id,
+    payment_method: "NOTA DE CREDITO",
+    amount: nc.total,
+    payment_date: nc.fecha,
+    description: "Cargada desde ARCA",
+    credit_note_number: nc.numero,
+    credit_note_net: nc.neto,
+    credit_note_iva: nc.iva,
+    bank: null,
+  };
+}
+
+Object.assign(units, {
+  async proveedores_cuit(log, x) {
+    const s = await active("suppliers", x.id);
+    if (digits(s.cuit)) throw new Error(`El proveedor #${x.id} ya tiene CUIT`);
+    await log.update("suppliers", x.id, { cuit: x.cuit });
+    return `CUIT de ${s.fantasy_name}: ${x.cuit}`;
+  },
+
+  async correcciones(log, x) {
+    const row = await active(x.tabla, x.id);
+    for (const [k, v] of Object.entries(x.antes)) {
+      if (String(row[k]) !== String(v)) throw new Error(`${x.tabla} #${x.id}: ${k} cambió (${row[k]})`);
+    }
+    await log.update(x.tabla, x.id, x.cambios);
+    return x.motivo;
+  },
+
+  async enganchar(log, x, ctx) {
+    const inv = await active("supplier_invoices", x.factura);
+    if (inv.account_movement_id) throw new Error(`La factura #${inv.id} ya tiene movimiento`);
+    const mov = await active("account_movements", x.movimiento);
+    await log.update("supplier_invoices", inv.id, { total: round2(mov.amount) });
+    const op = await attachMovement(log, { ...inv, total: round2(mov.amount) }, x.movimiento, String(inv.document_date).slice(0, 10), ctx);
+    return `Factura ${inv.invoice_number}: pagada con el movimiento #${x.movimiento} (${op.order_number})`;
+  },
+
+  /** Factura, nota de credito y factura nueva: un solo cheque real. */
+  async cladd(log, x, ctx) {
+    const wrong = await active("supplier_invoices", x.factura_error);
+    const paid = await active("supplier_invoices", x.factura_pagada);
+    const cancelled = await active("supplier_invoices", x.factura_anulada);
+    await log.softDelete("payment_orders", x.op_sobra_pagada);
+    await log.softDelete("payment_orders", x.op_sobra_anulada);
+    await log.softDelete("account_movements", paid.account_movement_id);
+    await log.update("payment_orders", x.op_cheque, { supplier_invoice_id: paid.id });
+    await log.update("supplier_invoices", paid.id, { account_movement_id: x.movimiento_cheque });
+    await log.update("account_movements", x.movimiento_cheque, {
+      date: String(paid.document_date).slice(0, 10),
+      description: paid.description,
+    });
+    await log.softDelete("supplier_invoices", wrong.id);
+    await insert(log, "payment_orders", creditNoteOrder(ctx, cancelled, x.nc));
+    await log.update("account_movements", cancelled.account_movement_id, { payment_method: "NOTA DE CREDITO", bank: null });
+    return `Cladd: la nota de crédito ${x.nc.numero} anula la ${cancelled.invoice_number} y el eCheq 48 paga la ${paid.invoice_number}`;
+  },
+
+  async compras(log, x, ctx) {
+    const supplierId = await supplierIdByCuit(log, x);
+    const same = (await rows("supplier_invoices", "supplier_id", supplierId)).find((i) => i.invoice_number === x.numero);
+    if (same) throw new Error(`Ya está cargada (#${same.id})`);
+    let invoice = await insert(log, "supplier_invoices", {
+      supplier_id: supplierId,
+      invoice_number: x.numero,
+      document_date: x.fecha,
+      amount: x.neto,
+      total: x.total,
+      description: "Cargada desde ARCA",
+    });
+    await setIva(log, "taxes", "supplier_invoice_id", invoice.id, x.iva);
+    if (x.movimiento) {
+      const op = await attachMovement(log, invoice, x.movimiento, x.fecha, ctx);
+      return `Compra ${x.numero} de ${x.nombre}: pagada con el movimiento #${x.movimiento} (${op.order_number})`;
+    }
+    const pay = x.nc ? { metodo: "NOTA DE CREDITO" } : x.pago;
+    const mov = await insert(log, "account_movements", {
+      type: "EGRESO",
+      responsible: "Sin especificar",
+      movement_kind: "UNICA VEZ",
+      date: x.fecha,
+      amount: x.total,
+      description: `${x.nombre} (desde ARCA)`,
+      expense_category: "FACTURA",
+      payment_method: pay?.metodo || null,
+      bank: pay?.banco || null,
+      is_cheque: false,
+    });
+    await log.update("supplier_invoices", invoice.id, { account_movement_id: mov.id });
+    invoice = { ...invoice, account_movement_id: mov.id };
+    const keys = [];
+    if (x.nc) await insert(log, "payment_orders", creditNoteOrder(ctx, invoice, x.nc));
+    else if (pay) {
+      ctx.order += 1;
+      const op = await insert(log, "payment_orders", {
+        order_number: `OP-${String(ctx.order).padStart(4, "0")}`,
+        supplier_id: supplierId,
+        supplier_invoice_id: invoice.id,
+        account_movement_id: mov.id,
+        payment_method: pay.metodo,
+        amount: x.total,
+        payment_date: pay.fecha,
+        description: pay.detalle || "Cargada desde ARCA",
+        bank: pay.banco || null,
+      });
+      // La plata ya esta contada en otro registro: no toca saldos ni se concilia.
+      if (x.solo_libro) keys.push(`MOV:${mov.id}`, `OP:${op.id}`);
+    }
+    return { note: `Compra ${x.numero} de ${x.nombre}${x.nc ? `, anulada por ${x.nc.numero}` : ""}`, keys };
+  },
+});
+
 // Los duplicados y las bajas van antes de corregir numeros, y las notas de
 // credito despues de corregir la factura a la que se aplican.
-const STEPS = ["clientes", "ventas_baja", "ventas_corregir", "ventas_nuevas", "partidas", "compras_baja", "compras_corregir", "nc_corregir", "nc_nuevas"];
+const STEPS = ["clientes", "ventas_baja", "ventas_corregir", "ventas_nuevas", "partidas", "compras_baja", "compras_corregir", "nc_corregir", "nc_nuevas", "proveedores_cuit", "correcciones", "enganchar", "cladd", "compras"];
 
 async function applyCorrections(plan, { user, onProgress } = {}) {
+  const prefix = plan.nota || NOTE;
   const result = { ok: {}, sin_cambios: 0, errores: [] };
   const { data: nums, error } = await supabase.from("payment_orders").select("order_number");
   if (error) throw error;
   const ctx = { order: (nums || []).reduce((a, o) => Math.max(a, Number(digits(o.order_number)) || 0), 0) };
 
-  for (const x of plan.duplicados) {
+  for (const x of plan.duplicados || []) {
     try {
       const op = await active("payment_orders", x.op);
       if (op.supplier_invoice_id !== x.factura) throw new Error(`La OP ya no paga la factura #${x.factura}`);
@@ -235,7 +398,7 @@ async function applyCorrections(plan, { user, onProgress } = {}) {
           action: "drop",
           record_keys: [`OP:${x.op}`],
           mode: "op_and_invoice",
-          note: `${NOTE} · duplicado: factura ${x.numero} cargada dos veces, queda la #${x.queda}.`,
+          note: `${prefix} · duplicado: factura ${x.numero} cargada dos veces, queda la #${x.queda}.`,
         },
         user
       );
@@ -246,15 +409,16 @@ async function applyCorrections(plan, { user, onProgress } = {}) {
   }
 
   for (const step of STEPS) {
-    for (const x of plan[step]) {
+    for (const x of [].concat(plan[step] || [])) {
       const log = new ChangeLog();
       try {
-        const note = await units[step](log, x, ctx);
+        const done = await units[step](log, x, ctx);
+        const note = done?.note || done;
         if (!note) {
           result.sin_cambios += 1;
           continue;
         }
-        await saveDecision({ action: "arca", note: `${NOTE} · ${note}`, changes: log.changes, user });
+        await saveDecision({ action: "arca", record_keys: done.keys, note: `${prefix} · ${note}`, changes: log.changes, user });
         result.ok[step] = (result.ok[step] || 0) + 1;
       } catch (e) {
         await undoChanges(log.changes);
@@ -266,12 +430,12 @@ async function applyCorrections(plan, { user, onProgress } = {}) {
   return result;
 }
 
-/** Deshace todas las correcciones de ARCA, de la ultima a la primera. */
-async function undoCorrections() {
+/** Deshace las correcciones de un plan, de la ultima a la primera. */
+async function undoCorrections(prefix = NOTE) {
   const { data, error } = await supabase
     .from(TABLE)
     .select("id")
-    .like("note", `${NOTE} · %`)
+    .like("note", `${prefix} · %`)
     .is("undone_at", null)
     .order("id", { ascending: false });
   if (error) throw error;

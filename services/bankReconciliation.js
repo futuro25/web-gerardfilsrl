@@ -562,6 +562,11 @@ function reconcileBank(bank, statements, data, ctx, decisionsState) {
   );
   const sysFees = items.filter(isSystemFee);
   items = items.filter((s) => !isSystemFee(s));
+  // Compras cargadas solo para el Libro IVA: su pago ya esta en otro registro.
+  const bookOnly = new Set(
+    decisionsState.decisions.filter((d) => d.action === "arca").flatMap((d) => d.record_keys || [])
+  );
+  items = items.filter((s) => !bookOnly.has(s.key));
   const itemsByKey = new Map(items.map((s) => [s.key, s]));
 
   const ops = lines.filter((b) => !b.fee);
